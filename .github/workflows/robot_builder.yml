@@ -1,0 +1,31 @@
+name: Wake Up Robot Helpers
+on:
+  schedule:
+    - cron: '0 */3 * * *' 
+  workflow_dispatch:     
+
+permissions:
+  contents: write         
+
+jobs:
+  build-game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Gemini Helper Tool
+        run: pip install google-genai
+      - name: Run Robot Studio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python studio.py
+      - name: Save New Updates
+        run: |
+          git config user.name "Robot Builder"
+          git config user.email "robot@users.noreply.github.com"
+          git add .
+          git commit -m "Auto-update from robot studio" || exit 0
+          git push
