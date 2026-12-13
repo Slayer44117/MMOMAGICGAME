@@ -51,13 +51,13 @@
       position: absolute;
       top: 18px;
       left: 18px;
-      background: rgba(11, 17, 26, 0.82);
+      background: rgba(11, 17, 26, 0.85);
       border: 1px solid rgba(130, 180, 255, 0.25);
       border-radius: 10px;
       padding: 14px 18px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-      max-width: 350px;
+      max-width: 360px;
       pointer-events: auto;
     }
     .guide-card h1 {
@@ -121,13 +121,13 @@
       position: absolute;
       top: 18px;
       right: 18px;
-      background: rgba(11, 17, 26, 0.82);
+      background: rgba(11, 17, 26, 0.85);
       border: 1px solid rgba(168, 85, 247, 0.3);
       border-radius: 10px;
       padding: 12px 18px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-      min-width: 250px;
+      min-width: 260px;
       transition: all 0.2s ease;
     }
     .metrics-panel.drawing {
@@ -188,8 +188,8 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 9px 20px;
       border-radius: 24px;
       font-size: 0.82rem;
@@ -244,9 +244,9 @@
           ✦ <b>Length</b> = Scale & Power | <b>Speed</b> = Projectile Velocity
         </div>
         <div class="sharpness-tag">
-          ✦ <b>Apex Nodes (Bends > 60° + Slowdown):</b><br>
-          • <b>3+ Nodes (Zigzags/Runes):</b> <b>Crystalline/Piercing</b> — pierces foes and shatters into ricocheting shards on terrain!<br>
-          • <b>0–1 Nodes (Arcs/Ovals):</b> <b>Fluid/Resonant</b> — spawns persistent gravitational vortexes & homing pulses!
+          ✦ <b>Acute Corner Splintering (Turns &gt; 60°):</b><br>
+          • <b>Sharp/Zigzag (Acute Corners &ge; 2):</b> Jagged faceted spell. Upon impact, fractures into <b>(Corners &times; 2) ricocheting crystal shards</b> that deflect off terrain and strike targets for secondary kinetic damage!<br>
+          • <b>Smooth (Acute Corners &lt; 2):</b> Aerodynamic velocity with continuous radial burst damage on hit.
         </div>
       </div>
 
@@ -266,12 +266,12 @@
         <div class="meter-bar"><div class="meter-fill" id="meterSpeed"></div></div>
 
         <div class="metrics-row">
-          <span>Apex Nodes:</span>
-          <span class="metrics-val apex-badge" id="valApex">0 (Fluid)</span>
+          <span>Acute Corners (&gt;60°):</span>
+          <span class="metrics-val apex-badge" id="valApex">0 (Smooth)</span>
         </div>
 
         <div class="metrics-row" style="margin-top: 4px;">
-          <span>Morphology:</span>
+          <span>Geometry State:</span>
           <span class="metrics-val" id="valState">Awaiting Gesture</span>
         </div>
       </div>
@@ -317,23 +317,22 @@
         osc.start(now);
         osc.stop(now + 0.045);
       }
-      // Crisp apex registration sound
-      playApexSnap() {
+      playCornerSnap() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(2200, now);
-        osc.frequency.exponentialRampToValueAtTime(3800, now + 0.05);
-        gain.gain.setValueAtTime(0.08, now);
+        osc.frequency.setValueAtTime(2400, now);
+        osc.frequency.exponentialRampToValueAtTime(4200, now + 0.05);
+        gain.gain.setValueAtTime(0.09, now);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.085);
       }
-      playCastSound(size, speed, variant) {
+      playCastSound(size, speed, isSharp) {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const baseFreq = Math.max(90, 400 - size * 4 + speed * 0.15);
@@ -341,13 +340,13 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
 
-        if (variant === 'crystalline') {
+        if (isSharp) {
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(baseFreq * 2.2, now);
-          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.25);
+          osc.frequency.setValueAtTime(baseFreq * 2.3, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.85, now + 0.28);
         } else {
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(baseFreq * 1.3, now);
+          osc.frequency.setValueAtTime(baseFreq * 1.4, now);
           osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + 0.35);
         }
 
@@ -360,20 +359,20 @@
         osc.start(now);
         osc.stop(now + 0.34);
       }
-      playPierceSound() {
+      playSplinterBurst() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(1400, now);
-        osc.frequency.exponentialRampToValueAtTime(500, now + 0.12);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.frequency.setValueAtTime(1600, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.15);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.15);
+        osc.stop(now + 0.17);
       }
       playRicochetSound() {
         if (!this.ctx) return;
@@ -381,9 +380,9 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        const f = 1900 + Math.random() * 800;
+        const f = 2100 + Math.random() * 900;
         osc.frequency.setValueAtTime(f, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.5, now + 0.07);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.6, now + 0.07);
         gain.gain.setValueAtTime(0.09, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
         osc.connect(gain);
@@ -391,20 +390,20 @@
         osc.start(now);
         osc.stop(now + 0.085);
       }
-      playVortexPulse() {
+      playRadialBurstWave() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(90, now + 0.22);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.28);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.24);
+        osc.stop(now + 0.3);
       }
       playHitSound(heavy = false) {
         if (!this.ctx) return;
@@ -412,9 +411,9 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = heavy ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(heavy ? 140 : 280, now);
+        osc.frequency.setValueAtTime(heavy ? 150 : 300, now);
         osc.frequency.exponentialRampToValueAtTime(45, now + 0.2);
-        gain.gain.setValueAtTime(heavy ? 0.2 : 0.1, now);
+        gain.gain.setValueAtTime(heavy ? 0.22 : 0.1, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -581,14 +580,15 @@
       if (keys.hasOwnProperty(e.code)) keys[e.code] = false;
     });
 
-    // --- GESTURE DRAWING & APEX NODE DETECTION ---
+    // --- GESTURE DRAWING & ACUTE CORNER CALCULATION ---
     const gesture = {
       isDrawing: false,
       points: [], // {x, y, t}
       totalLength: 0,
       startTime: 0,
       lastTickLength: 0,
-      detectedApexNodes: [] // {x, y, angleDeg, speedRatio}
+      detectedCorners: [], // {x, y, angleDeg}
+      lastCornerCount: 0
     };
 
     const mousePos = {
@@ -663,102 +663,81 @@
       gesture.points = [{ x, y, t: now }];
       gesture.totalLength = 0;
       gesture.lastTickLength = 0;
-      gesture.detectedApexNodes = [];
+      gesture.detectedCorners = [];
+      gesture.lastCornerCount = 0;
 
       metricsPanel.classList.add('drawing');
       metricsPanel.classList.remove('sharp-crystalline', 'fluid-resonant');
-      valState.textContent = 'Channeling...';
+      valState.textContent = 'Carving Weave...';
       valState.style.color = '#38bdf8';
-      valApex.innerHTML = '0 (Fluid)';
+      valApex.innerHTML = '0 (Smooth)';
       valApex.style.color = '#c084fc';
       sound.playStrokeTick(0.2);
     }
 
-    // --- CORNER / APEX NODE DETECTION ALGORITHM ---
-    // 1. Resample along stroke at 12px steps
-    // 2. Measure heading changes between stroke segments
-    // 3. Bends sharper than 60° accompanied by brief drawing slowdown register as Apex Nodes
-    function analyzeApexNodes(points) {
-      if (!points || points.length < 5) return [];
+    // --- ACUTE CORNER CALCULATION LOOP ---
+    // Resample stroke into equidistant segments (12px), then compute angular delta
+    // between consecutive stroke vectors. Each turn exceeding 60° increments acuteCorners.
+    function calculateAcuteCorners(points) {
+      if (!points || points.length < 3) return { count: 0, corners: [] };
 
       const stepDist = 12;
-      const resampled = [{ x: points[0].x, y: points[0].y, t: points[0].t }];
-      let accumulated = 0;
+      const resampled = [{ x: points[0].x, y: points[0].y }];
+      let accDist = 0;
 
       for (let i = 1; i < points.length; i++) {
         const p1 = points[i - 1];
         const p2 = points[i];
-        const segDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-        accumulated += segDist;
+        const d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        accDist += d;
 
-        if (accumulated >= stepDist) {
-          const ratio = (stepDist - (accumulated - segDist)) / Math.max(0.001, segDist);
-          const interpT = p1.t + (p2.t - p1.t) * Math.max(0, Math.min(1, ratio));
-          resampled.push({ x: p2.x, y: p2.y, t: interpT });
-          accumulated = 0;
+        if (accDist >= stepDist) {
+          const ratio = (stepDist - (accDist - d)) / Math.max(0.001, d);
+          resampled.push({
+            x: p1.x + (p2.x - p1.x) * Math.max(0, Math.min(1, ratio)),
+            y: p1.y + (p2.y - p1.y) * Math.max(0, Math.min(1, ratio))
+          });
+          accDist = 0;
         }
       }
-      if (resampled.length < 3) return [];
+      if (accDist > 4 && points.length > 1) {
+        resampled.push({ x: points[points.length - 1].x, y: points[points.length - 1].y });
+      }
 
-      // Calculate global average speed across resampled points
-      let totalTime = (resampled[resampled.length - 1].t - resampled[0].t) / 1000;
-      let totalDist = (resampled.length - 1) * stepDist;
-      let avgSpeed = totalTime > 0.05 ? totalDist / totalTime : 300;
+      if (resampled.length < 3) return { count: 0, corners: [] };
 
-      const apexNodes = [];
-      const bendThresholdDeg = 60; // Bends sharper than 60°
-      const cosThreshold = Math.cos(bendThresholdDeg * (Math.PI / 180)); // 0.5
+      const corners = [];
+      let acuteCorners = 0;
+      const thresholdAngle = 60 * (Math.PI / 180); // 60 degrees in radians
+      let lastCornerIdx = -999;
 
       for (let i = 1; i < resampled.length - 1; i++) {
-        const prev = resampled[i - 1];
-        const curr = resampled[i];
-        const next = resampled[i + 1];
+        const v1x = resampled[i].x - resampled[i - 1].x;
+        const v1y = resampled[i].y - resampled[i - 1].y;
+        const v2x = resampled[i + 1].x - resampled[i].x;
+        const v2y = resampled[i + 1].y - resampled[i].y;
 
-        const v1x = curr.x - prev.x;
-        const v1y = curr.y - prev.y;
         const len1 = Math.hypot(v1x, v1y);
-
-        const v2x = next.x - curr.x;
-        const v2y = next.y - curr.y;
         const len2 = Math.hypot(v2x, v2y);
-
         if (len1 < 1e-4 || len2 < 1e-4) continue;
 
-        const u1x = v1x / len1;
-        const u1y = v1y / len1;
-        const u2x = v2x / len2;
-        const u2y = v2y / len2;
+        // Dot product between incoming tangent and outgoing tangent
+        const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
+        const angularDelta = Math.acos(dot); // Heading delta in radians
 
-        // Dot product between forward tangent and incoming tangent
-        const dot = Math.max(-1, Math.min(1, u1x * u2x + u1y * u2y));
-
-        if (dot <= cosThreshold) {
-          // Sharp bend detected (deflection angle > 60°)
-          // Check for brief drawing slowdown: local speed dips below 0.88 * avgSpeed
-          // or local speed is a local minimum relative to neighbors
-          const dtPrev = Math.max(1, curr.t - prev.t) / 1000;
-          const dtNext = Math.max(1, next.t - curr.t) / 1000;
-          const localSpeed = (len1 + len2) / (dtPrev + dtNext);
-
-          const hasSlowdown = localSpeed < avgSpeed * 0.95 || (dtPrev + dtNext) > 0.045;
-
-          if (hasSlowdown) {
-            // Check spacing against existing apex nodes to prevent duplicates on the same bend
-            let tooClose = false;
-            for (const node of apexNodes) {
-              if (Math.hypot(node.x - curr.x, node.y - curr.y) < 24) {
-                tooClose = true;
-                break;
-              }
-            }
-            if (!tooClose) {
-              const angleDeg = Math.round(Math.acos(dot) * (180 / Math.PI));
-              apexNodes.push({ x: curr.x, y: curr.y, angleDeg });
-            }
+        // Each turn exceeding 60° increments acuteCorners
+        if (angularDelta > thresholdAngle) {
+          // Prevent adjacent duplicate counts on consecutive sample points
+          if (i - lastCornerIdx >= 2) {
+            acuteCorners++;
+            lastCornerIdx = i;
+            const deg = Math.round(angularDelta * (180 / Math.PI));
+            corners.push({ x: resampled[i].x, y: resampled[i].y, angleDeg: deg });
           }
         }
       }
-      return apexNodes;
+
+      return { count: acuteCorners, corners };
     }
 
     function addGesturePoint(x, y) {
@@ -780,33 +759,34 @@
 
         spawnGestureSpark(x, y);
 
-        // Real-time Apex Node detection & instantaneous visual glyph burst
-        if (gesture.points.length >= 6) {
-          const currentApexes = analyzeApexNodes(gesture.points);
+        // Real-time Acute Corner detection
+        if (gesture.points.length >= 4) {
+          const analysis = calculateAcuteCorners(gesture.points);
+          gesture.detectedCorners = analysis.corners;
+          const cornersCount = analysis.count;
 
-          // If a new apex node emerged, burst sharp glyph sparks
-          if (currentApexes.length > gesture.detectedApexNodes.length) {
-            const newlyDetected = currentApexes[currentApexes.length - 1];
-            spawnApexGlyphSparks(newlyDetected.x, newlyDetected.y);
-            sound.playApexSnap();
+          // If a new acute corner bend formed, trigger crisp snap and spark burst
+          if (cornersCount > gesture.lastCornerCount) {
+            const newest = analysis.corners[analysis.corners.length - 1];
+            spawnAcuteCornerSparks(newest.x, newest.y);
+            sound.playCornerSnap();
+            gesture.lastCornerCount = cornersCount;
           }
-          gesture.detectedApexNodes = currentApexes;
 
-          const count = currentApexes.length;
-          if (count >= 3) {
+          if (cornersCount >= 2) {
             metricsPanel.classList.add('sharp-crystalline');
             metricsPanel.classList.remove('fluid-resonant');
-            valApex.innerHTML = `✦ ${count} (Crystalline Piercer)`;
+            valApex.innerHTML = `✦ ${cornersCount} (Splinter &times;${cornersCount * 2} Shards)`;
             valApex.style.color = '#38bdf8';
-          } else if (count <= 1) {
+            valState.textContent = 'Sharp Splintering';
+            valState.style.color = '#67e8f9';
+          } else {
             metricsPanel.classList.add('fluid-resonant');
             metricsPanel.classList.remove('sharp-crystalline');
-            valApex.innerHTML = `○ ${count} (Fluid Vortex)`;
+            valApex.innerHTML = `○ ${cornersCount} (Smooth Radial)`;
             valApex.style.color = '#c084fc';
-          } else {
-            metricsPanel.classList.remove('sharp-crystalline', 'fluid-resonant');
-            valApex.innerHTML = `◈ ${count} (Hybrid)`;
-            valApex.style.color = '#34d399';
+            valState.textContent = 'Smooth Aerodynamic';
+            valState.style.color = '#c084fc';
           }
         }
       }
@@ -829,44 +809,30 @@
         return;
       }
 
-      // Finalized Apex Node analysis
-      const apexNodes = analyzeApexNodes(gesture.points);
-      gesture.detectedApexNodes = apexNodes;
-      const apexCount = apexNodes.length;
+      // Finalized acute corner detection
+      const analysis = calculateAcuteCorners(gesture.points);
+      const acuteCorners = analysis.count;
+      gesture.detectedCorners = analysis.corners;
 
-      // Trait Dimensions:
-      // Length determines radius/scale (11 to 58)
-      // Drawing Speed determines velocity (5.5 to 22)
-      const orbRadius = Math.min(58, Math.max(11, 11 + (length / 850) * 42));
+      // Projectile baseline parameters
+      const orbRadius = Math.min(56, Math.max(12, 12 + (length / 850) * 40));
       const orbVelocity = Math.min(22.0, Math.max(5.5, 5.5 + (speed / 1200) * 15));
 
-      // Behavioral Modulation Classification
-      let variant = 'hybrid';
-      if (apexCount >= 3) {
-        variant = 'crystalline'; // 3+ Apex Nodes: Crystalline / Piercing
-      } else if (apexCount <= 1) {
-        variant = 'fluid'; // 0-1 Apex Nodes: Fluid / Resonant
+      castSpell(orbRadius, orbVelocity, length, speed, acuteCorners, analysis.corners);
+
+      // Trigger flare effects on detected corners
+      for (const corner of analysis.corners) {
+        spawnAcuteCornerSparks(corner.x, corner.y);
       }
 
-      castSpell(orbRadius, orbVelocity, length, speed, apexCount, variant, apexNodes);
-
-      // Trigger sharp glyph spark bursts at all detected apexes
-      for (const node of apexNodes) {
-        spawnApexGlyphSparks(node.x, node.y);
-      }
-
-      if (variant === 'crystalline') {
-        valState.textContent = `Crystalline Piercer [${apexCount} Apex]`;
+      if (acuteCorners >= 2) {
+        valState.textContent = `Sharp Splinter [${acuteCorners} Corners]`;
         valState.style.color = '#38bdf8';
-        statusToast.textContent = `✦ Crystalline Piercer (Sharpness: ${apexCount} Apex Nodes) — Pierces foes, ricochets off terrain!`;
-      } else if (variant === 'fluid') {
-        valState.textContent = `Fluid Vortex [${apexCount} Apex]`;
-        valState.style.color = '#c084fc';
-        statusToast.textContent = `○ Fluid Resonator (Sharpness: ${apexCount} Apex Nodes) — Persistent gravitational vortex & homing pulses!`;
+        statusToast.textContent = `✦ Sharp Splintering (${acuteCorners} Corners >60°) — Fractures into ${acuteCorners * 2} ricocheting kinetic shards on impact!`;
       } else {
-        valState.textContent = `Arcane Bolt [${apexCount} Apex]`;
-        valState.style.color = '#34d399';
-        statusToast.textContent = `◈ Arcane Synthesis (Sharpness: 2 Apex Nodes) — Balanced hybrid burst!`;
+        valState.textContent = `Smooth Aerodynamic [${acuteCorners} Corners]`;
+        valState.style.color = '#c084fc';
+        statusToast.textContent = `○ Smooth Aerodynamic (${acuteCorners} Corners) — High aerodynamic velocity & continuous radial burst damage on hit!`;
       }
 
       setTimeout(() => {
@@ -875,47 +841,51 @@
       }, 450);
     }
 
-    // --- SPELL ARRAYS & ENTITIES ---
+    // --- SPELL ARRAYS & ACTIVE ENTITIES ---
     const activeSpells = [];
     const activeRicochetShards = [];
-    const activeVortexes = [];
+    const activeRadialBursts = [];
     const particles = [];
-    const apexGlyphFlares = [];
+    const acuteCornerFlares = [];
     const damagePopups = [];
 
-    function castSpell(radius, velocity, strokeLength, drawingSpeed, apexCount, variant, apexNodes) {
+    function castSpell(radius, velocity, strokeLength, drawingSpeed, acuteCorners, cornerPoints) {
       player.castAnim = 1.0;
 
       const dx = mousePos.worldX - player.x;
       const dy = mousePos.worldY - player.y;
       const angle = Math.atan2(dy, dx);
 
+      const isSharp = (acuteCorners >= 2);
+
+      // Smooth strokes (acuteCorners < 2) maintain standard aerodynamic velocity
+      // Sharp strokes retain standard kinetic trajectory with faceted physics
+      const actualVelocity = !isSharp ? velocity * 1.15 : velocity;
+
       const spell = {
         x: player.x + Math.cos(angle) * (player.r + radius * 0.4),
         y: player.y + Math.sin(angle) * (player.r + radius * 0.4),
-        vx: Math.cos(angle) * velocity,
-        vy: Math.sin(angle) * velocity,
+        vx: Math.cos(angle) * actualVelocity,
+        vy: Math.sin(angle) * actualVelocity,
         r: radius,
-        speed: velocity,
-        variant: variant, // 'crystalline' | 'fluid' | 'hybrid'
-        apexCount: apexCount,
+        speed: actualVelocity,
+        acuteCorners: acuteCorners, // Stat incremented by turns exceeding 60°
+        isSharp: isSharp,
         life: 0,
-        maxLife: variant === 'crystalline' ? 240 : 200,
+        maxLife: isSharp ? 220 : 190,
         trailTimer: 0,
         pulsePhase: Math.random() * Math.PI,
         rotation: angle,
-        rotSpeed: variant === 'crystalline' ? 0.08 : 0.03,
-        pierceHits: new Set(), // dummies already pierced to avoid duplicate single-frame hits
-        maxPierces: variant === 'crystalline' ? 4 : 1,
-        pierceCount: 0
+        rotSpeed: isSharp ? 0.09 : 0.025,
+        hitTargets: new Set()
       };
 
       activeSpells.push(spell);
-      sound.playCastSound(radius, velocity, variant);
+      sound.playCastSound(radius, actualVelocity, isSharp);
 
-      // Casting kickback burst
-      const pColor = variant === 'crystalline' ? '#38bdf8' : (variant === 'fluid' ? '#c084fc' : '#34d399');
-      for (let i = 0; i < 22; i++) {
+      // Cast burst particles
+      const pColor = isSharp ? '#38bdf8' : '#c084fc';
+      for (let i = 0; i < 20; i++) {
         const spread = angle + (Math.random() - 0.5) * 1.2;
         const pSpeed = Math.random() * 4 + 2;
         particles.push({
@@ -925,7 +895,7 @@
           vy: Math.sin(spread) * pSpeed + player.vy * 0.2,
           r: Math.random() * 3 + 2,
           color: pColor,
-          isCrystal: variant === 'crystalline',
+          isCrystal: isSharp,
           rot: Math.random() * Math.PI * 2,
           rotSpeed: (Math.random() - 0.5) * 0.2,
           life: 1.0,
@@ -934,15 +904,17 @@
       }
     }
 
-    // Spawn ricocheting shards upon crystalline spell striking terrain
-    function spawnRicochetingShards(originX, originY, baseRadius, inVx, inVy) {
-      const shardCount = 6 + Math.floor(baseRadius * 0.12);
-      sound.playRicochetSound();
+    // Fractures into acuteCorners * 2 ricocheting crystal shards upon impact
+    function spawnRicochetingShards(originX, originY, baseRadius, inVx, inVy, shardCount) {
+      sound.playSplinterBurst();
+
+      const baseAngle = Math.atan2(-inVy, -inVx);
+      const angleStep = (Math.PI * 1.8) / Math.max(1, shardCount);
 
       for (let i = 0; i < shardCount; i++) {
-        // Reflect and scatter
-        const scatterAngle = Math.atan2(-inVy, -inVx) + (Math.random() - 0.5) * 1.8;
-        const shardSpeed = 7.5 + Math.random() * 6.5;
+        // Fan out ricochet scatter vectors
+        const scatterAngle = baseAngle - (Math.PI * 0.9) + (i + 0.5) * angleStep + (Math.random() - 0.5) * 0.35;
+        const shardSpeed = 7.5 + Math.random() * 6.0;
 
         activeRicochetShards.push({
           x: originX,
@@ -952,17 +924,17 @@
           r: 5.5,
           speed: shardSpeed,
           life: 0,
-          maxLife: 160,
+          maxLife: 150,
           bounces: 0,
-          maxBounces: 3, // Ricochets multiple times off terrain
+          maxBounces: 3, // Deflects off terrain
           trailTimer: 0,
-          damage: 16 + baseRadius * 0.35,
+          damage: 14 + baseRadius * 0.38,
           hitTargets: new Set()
         });
       }
 
-      // Terrain impact crystal sparks
-      for (let j = 0; j < 16; j++) {
+      // Shard splinter flash
+      for (let j = 0; j < 18; j++) {
         const a = Math.random() * Math.PI * 2;
         const s = Math.random() * 6 + 2;
         particles.push({
@@ -981,64 +953,66 @@
       }
     }
 
-    // Spawn Persistent Gravitational Vortex for Fluid/Resonant variant
-    function spawnPersistentVortex(x, y, radius) {
-      sound.playVortexPulse();
-      activeVortexes.push({
-        x: x,
-        y: y,
-        r: radius * 1.75,
+    // Smooth strokes: Continuous radial burst damage on hit
+    function triggerContinuousRadialBurst(originX, originY, radius, baseDamage) {
+      sound.playRadialBurstWave();
+
+      activeRadialBursts.push({
+        x: originX,
+        y: originY,
+        maxR: radius * 2.5,
+        currentR: 8,
+        pulseSpeed: (radius * 2.5 - 8) / 48,
         life: 0,
-        maxLife: 180, // ~3 seconds
-        pulseTimer: 0,
-        rotation: 0
+        maxLife: 48,
+        damagePerTick: 12 + baseDamage * 0.22,
+        hitDummies: new Set()
       });
 
-      // Ground burst
-      for (let i = 0; i < 20; i++) {
+      // Ground shock flare
+      for (let i = 0; i < 22; i++) {
         const a = Math.random() * Math.PI * 2;
-        const s = Math.random() * 4 + 1.5;
+        const s = Math.random() * 4.5 + 1.5;
         particles.push({
-          x: x,
-          y: y,
+          x: originX,
+          y: originY,
           vx: Math.cos(a) * s,
           vy: Math.sin(a) * s,
           r: Math.random() * 3 + 2,
-          color: Math.random() > 0.5 ? '#c084fc' : '#a855f7',
+          color: Math.random() > 0.5 ? '#c084fc' : '#e879f9',
           life: 1.0,
-          decay: 0.03
+          decay: 0.035
         });
       }
     }
 
-    // Visual Feedback: Brief burst of sharp glyph sparks at detected apex point
-    function spawnApexGlyphSparks(screenX, screenY) {
-      apexGlyphFlares.push({
+    // Acute corner spark visual cue
+    function spawnAcuteCornerSparks(screenX, screenY) {
+      acuteCornerFlares.push({
         x: screenX,
         y: screenY,
         life: 1.0,
-        decay: 0.024,
-        size: 24,
+        decay: 0.026,
+        size: 26,
         pulse: 0
       });
 
-      // Sharp radiating geometric glints
       for (let i = 0; i < 10; i++) {
-        const angle = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-        const dist = Math.random() * 26 + 10;
+        const angle = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const dist = Math.random() * 24 + 8;
         particles.push({
           isScreenSpace: true,
           x: screenX + Math.cos(angle) * dist,
           y: screenY + Math.sin(angle) * dist,
-          vx: Math.cos(angle) * 1.8,
-          vy: Math.sin(angle) * 1.8,
+          vx: Math.cos(angle) * 2.0,
+          vy: Math.sin(angle) * 2.0,
           r: Math.random() * 3.5 + 2,
           color: Math.random() > 0.4 ? '#67e8f9' : '#e0f2fe',
           isCrystal: true,
           rot: angle,
           rotSpeed: 0.2,
           life: 1.0,
-          decay: 0.04 + Math.random() * 0.03
+          decay: 0.045
         });
       }
     }
@@ -1057,28 +1031,27 @@
       });
     }
 
-    function createSpellExplosion(x, y, radius, variant) {
+    function createSpellExplosion(x, y, radius, isSharp) {
       sound.playHitSound(radius > 26);
-      const isCryst = variant === 'crystalline';
-      const count = Math.floor(18 + radius * 0.7);
+      const count = Math.floor(18 + radius * 0.65);
 
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const force = Math.random() * (radius * 0.28) + 1.5;
+        const force = Math.random() * (radius * 0.26) + 1.5;
         particles.push({
           x: x,
           y: y,
           vx: Math.cos(angle) * force,
           vy: Math.sin(angle) * force,
-          r: Math.random() * (radius * 0.15) + 1.5,
-          color: isCryst
+          r: Math.random() * (radius * 0.14) + 1.5,
+          color: isSharp
             ? (Math.random() > 0.5 ? '#67e8f9' : '#ffffff')
             : (Math.random() > 0.5 ? '#c084fc' : '#e879f9'),
-          isCrystal: isCryst,
+          isCrystal: isSharp,
           rot: Math.random() * Math.PI * 2,
           rotSpeed: (Math.random() - 0.5) * 0.3,
           life: 1.0,
-          decay: 0.03 + Math.random() * 0.03
+          decay: 0.035
         });
       }
 
@@ -1087,10 +1060,10 @@
         y: y,
         isRing: true,
         r: 6,
-        maxR: radius * 2.1,
-        color: isCryst ? 'rgba(56, 189, 248, 0.8)' : 'rgba(192, 132, 252, 0.8)',
+        maxR: radius * 2.0,
+        color: isSharp ? 'rgba(56, 189, 248, 0.8)' : 'rgba(192, 132, 252, 0.8)',
         life: 1.0,
-        decay: 0.04
+        decay: 0.045
       });
     }
 
@@ -1166,45 +1139,21 @@
       for (let i = activeSpells.length - 1; i >= 0; i--) {
         const spell = activeSpells[i];
 
-        // Fluid / Resonant spells execute gentle homing steering towards nearest enemy
-        if (spell.variant === 'fluid' && spell.life > 6) {
-          let nearestDummy = null;
-          let nearestDist = 450;
-          for (const dummy of trainingDummies) {
-            const d = Math.hypot(dummy.x - spell.x, dummy.y - spell.y);
-            if (d < nearestDist) {
-              nearestDist = d;
-              nearestDummy = dummy;
-            }
-          }
-          if (nearestDummy) {
-            const targetAngle = Math.atan2(nearestDummy.y - spell.y, nearestDummy.x - spell.x);
-            let diff = targetAngle - Math.atan2(spell.vy, spell.vx);
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            const currentSpeed = Math.hypot(spell.vx, spell.vy);
-            const newAngle = Math.atan2(spell.vy, spell.vx) + diff * 0.055;
-            spell.vx = Math.cos(newAngle) * currentSpeed;
-            spell.vy = Math.sin(newAngle) * currentSpeed;
-            spell.rotation = newAngle;
-          }
-        }
-
         spell.x += spell.vx;
         spell.y += spell.vy;
         spell.life++;
         spell.pulsePhase += 0.15;
         spell.rotation += spell.rotSpeed;
 
-        // Particle Trail
+        // Particle Trail: faceted jagged shards vs smooth stream
         spell.trailTimer++;
         if (spell.trailTimer % 2 === 0) {
-          if (spell.variant === 'crystalline') {
+          if (spell.isSharp) {
             particles.push({
-              x: spell.x + (Math.random() - 0.5) * spell.r * 0.7,
-              y: spell.y + (Math.random() - 0.5) * spell.r * 0.7,
-              vx: -spell.vx * 0.1 + (Math.random() - 0.5) * 1.5,
-              vy: -spell.vy * 0.1 + (Math.random() - 0.5) * 1.5,
+              x: spell.x + (Math.random() - 0.5) * spell.r * 0.6,
+              y: spell.y + (Math.random() - 0.5) * spell.r * 0.6,
+              vx: -spell.vx * 0.12 + (Math.random() - 0.5) * 1.6,
+              vy: -spell.vy * 0.12 + (Math.random() - 0.5) * 1.6,
               r: Math.max(3, spell.r * 0.25),
               color: Math.random() > 0.4 ? '#a5f3fc' : '#ffffff',
               isCrystal: true,
@@ -1215,11 +1164,11 @@
             });
           } else {
             particles.push({
-              x: spell.x + (Math.random() - 0.5) * spell.r * 0.5,
-              y: spell.y + (Math.random() - 0.5) * spell.r * 0.5,
-              vx: -spell.vx * 0.12 + (Math.random() - 0.5) * 1.2,
-              vy: -spell.vy * 0.12 + (Math.random() - 0.5) * 1.2,
-              r: Math.max(2.5, spell.r * 0.32),
+              x: spell.x + (Math.random() - 0.5) * spell.r * 0.4,
+              y: spell.y + (Math.random() - 0.5) * spell.r * 0.4,
+              vx: -spell.vx * 0.15,
+              vy: -spell.vy * 0.15,
+              r: Math.max(2.5, spell.r * 0.28),
               color: '#c084fc',
               life: 0.8,
               decay: 0.045
@@ -1227,91 +1176,59 @@
           }
         }
 
-        let struckTerrain = false;
+        let impactOccurred = false;
 
         // Boundary collision
         if (spell.x < spell.r || spell.x > WORLD_SIZE - spell.r ||
             spell.y < spell.r || spell.y > WORLD_SIZE - spell.r) {
-          struckTerrain = true;
+          impactOccurred = true;
         }
 
         // Obstacles collision (terrain / monoliths / rocks)
-        if (!struckTerrain) {
+        if (!impactOccurred) {
           for (const obs of obstacles) {
             const d = Math.hypot(spell.x - obs.x, spell.y - obs.y);
             if (d < spell.r + obs.r) {
-              struckTerrain = true;
+              impactOccurred = true;
               break;
             }
           }
         }
 
-        // Enemy collision handling:
-        // Crystalline spells PIERCE through enemies and continue traveling!
-        // Fluid/Hybrid spells detonate upon hitting an enemy!
-        let enemyImpact = false;
-        for (const dummy of trainingDummies) {
-          const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
-          if (d < spell.r + dummy.r) {
-            if (!spell.pierceHits.has(dummy.id)) {
-              spell.pierceHits.add(dummy.id);
+        // Target dummy collision
+        if (!impactOccurred) {
+          for (const dummy of trainingDummies) {
+            const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
+            if (d < spell.r + dummy.r) {
+              impactOccurred = true;
               dummy.hitFlash = 1.0;
-              const dmg = spell.r * 1.5 + spell.speed * 2.0;
-
-              if (spell.variant === 'crystalline') {
-                // Piercing strike
-                spell.pierceCount++;
-                sound.playPierceSound();
-                spawnDamagePopup(dummy.x, dummy.y - dummy.r - 10, dmg, true, '✦ PIERCE');
-
-                // Sharp penetration burst particles
-                for (let k = 0; k < 12; k++) {
-                  const ang = Math.atan2(spell.vy, spell.vx) + (Math.random() - 0.5) * 1.4;
-                  particles.push({
-                    x: dummy.x,
-                    y: dummy.y,
-                    vx: Math.cos(ang) * (Math.random() * 5 + 3),
-                    vy: Math.sin(ang) * (Math.random() * 5 + 3),
-                    r: 3,
-                    color: '#67e8f9',
-                    isCrystal: true,
-                    rot: ang,
-                    rotSpeed: 0.2,
-                    life: 0.7,
-                    decay: 0.05
-                  });
-                }
-
-                if (spell.pierceCount >= spell.maxPierces) {
-                  enemyImpact = true;
-                }
-              } else {
-                // Fluid/Hybrid: impacts enemy
-                enemyImpact = true;
-                spawnDamagePopup(dummy.x, dummy.y - dummy.r, dmg, spell.speed > 16);
-                break;
-              }
+              const primaryDmg = spell.r * 1.6 + spell.speed * 2.2;
+              spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, primaryDmg, true, spell.isSharp ? '✦ IMPACT' : '○ STRIKE');
+              break;
             }
           }
         }
 
-        // Spell destruction / transmutation upon striking terrain or expiring
-        if (struckTerrain || enemyImpact || spell.life >= spell.maxLife) {
-          createSpellExplosion(spell.x, spell.y, spell.r, spell.variant);
+        // Spell impact detonation & branching mechanics
+        if (impactOccurred || spell.life >= spell.maxLife) {
+          createSpellExplosion(spell.x, spell.y, spell.r, spell.isSharp);
 
-          if (spell.variant === 'crystalline' && struckTerrain) {
-            // Shatters into ricocheting shards upon striking terrain!
-            spawnRicochetingShards(spell.x, spell.y, spell.r, spell.vx, spell.vy);
-          } else if (spell.variant === 'fluid') {
-            // Spawns persistent vortex on impact or expiration
-            spawnPersistentVortex(spell.x, spell.y, spell.r);
+          if (spell.isSharp) {
+            // Sharp / Zigzag strokes (acuteCorners >= 2):
+            // Fractures into acuteCorners * 2 ricocheting crystal shards that deflect off terrain
+            const shardCount = spell.acuteCorners * 2;
+            spawnRicochetingShards(spell.x, spell.y, spell.r, spell.vx, spell.vy, shardCount);
+          } else {
+            // Smooth strokes (acuteCorners < 2):
+            // Continuous radial burst damage on hit
+            triggerContinuousRadialBurst(spell.x, spell.y, spell.r, spell.r * 1.5 + spell.speed * 2.0);
           }
 
           activeSpells.splice(i, 1);
         }
       }
 
-      // 4. Ricocheting Shards Physics & Reflection
+      // 4. Ricocheting Shards Physics & Terrain Deflection
       for (let i = activeRicochetShards.length - 1; i >= 0; i--) {
         const shard = activeRicochetShards[i];
         shard.x += shard.vx;
@@ -1335,20 +1252,19 @@
           });
         }
 
-        // Ricochet against obstacles
+        // Ricochet / Deflect against terrain & obstacles
         let bounced = false;
         for (const obs of obstacles) {
           const d = Math.hypot(shard.x - obs.x, shard.y - obs.y);
           if (d < shard.r + obs.r) {
-            // Collision normal
+            // Calculate normal & reflect velocity: v' = v - 2(v·n)n
             const nx = (shard.x - obs.x) / Math.max(0.1, d);
             const ny = (shard.y - obs.y) / Math.max(0.1, d);
-
-            // Reflect velocity: v' = v - 2(v·n)n
             const dot = shard.vx * nx + shard.vy * ny;
+
             if (dot < 0) {
-              shard.vx = (shard.vx - 2 * dot * nx) * 0.95;
-              shard.vy = (shard.vy - 2 * dot * ny) * 0.95;
+              shard.vx = (shard.vx - 2 * dot * nx) * 0.96;
+              shard.vy = (shard.vy - 2 * dot * ny) * 0.96;
               shard.x = obs.x + nx * (obs.r + shard.r + 2);
               shard.y = obs.y + ny * (obs.r + shard.r + 2);
               shard.bounces++;
@@ -1359,7 +1275,7 @@
           }
         }
 
-        // Border bounce
+        // Boundary reflection
         if (!bounced) {
           if (shard.x < 15 || shard.x > WORLD_SIZE - 15) {
             shard.vx = -shard.vx;
@@ -1377,23 +1293,22 @@
           }
         }
 
-        // Hit enemy dummy while ricocheting
+        // Strike nearby targets for secondary kinetic damage
         for (const dummy of trainingDummies) {
           const d = Math.hypot(shard.x - dummy.x, shard.y - dummy.y);
           if (d < shard.r + dummy.r) {
             if (!shard.hitTargets.has(dummy.id)) {
               shard.hitTargets.add(dummy.id);
-              dummy.hitFlash = 0.8;
-              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 16, dummy.y - dummy.r - 8, shard.damage, false, '✦');
+              dummy.hitFlash = 0.85;
+              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 16, dummy.y - dummy.r - 8, shard.damage, false, '✦ KINETIC');
               sound.playRicochetSound();
-              shard.bounces = shard.maxBounces; // dissipate on enemy strike
+              shard.bounces = shard.maxBounces; // dissipate upon striking target
               break;
             }
           }
         }
 
         if (shard.bounces >= shard.maxBounces || shard.life >= shard.maxLife) {
-          // Micro glass burst
           for (let k = 0; k < 6; k++) {
             const a = Math.random() * Math.PI * 2;
             particles.push({
@@ -1414,63 +1329,26 @@
         }
       }
 
-      // 5. Persistent Fluid Vortexes Update
-      for (let i = activeVortexes.length - 1; i >= 0; i--) {
-        const vortex = activeVortexes[i];
-        vortex.life++;
-        vortex.rotation += 0.06;
-        vortex.pulseTimer++;
+      // 5. Continuous Radial Burst Field Update
+      for (let i = activeRadialBursts.length - 1; i >= 0; i--) {
+        const burst = activeRadialBursts[i];
+        burst.life++;
+        burst.currentR += burst.pulseSpeed;
 
-        // Periodic resonant tick wave
-        if (vortex.pulseTimer % 32 === 0) {
-          sound.playVortexPulse();
-
-          // Resonant expanding shock ring
-          particles.push({
-            x: vortex.x,
-            y: vortex.y,
-            isRing: true,
-            r: 8,
-            maxR: vortex.r * 1.3,
-            color: 'rgba(192, 132, 252, 0.7)',
-            life: 1.0,
-            decay: 0.05
-          });
-
-          // Gravitational pull & tick damage to nearby dummies
+        // Periodic continuous pulse tick damage to all targets in expanding radial zone
+        if (burst.life % 9 === 0) {
+          sound.playRadialBurstWave();
           for (const dummy of trainingDummies) {
-            const dist = Math.hypot(dummy.x - vortex.x, dummy.y - vortex.y);
-            if (dist < vortex.r * 1.3) {
-              dummy.hitFlash = 0.6;
-              const tickDmg = 14 + (vortex.r * 0.2);
-              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 14, dummy.y - dummy.r - 8, tickDmg, false, '○ VORTEX');
-
-              // Gravitational nudge inward
-              const pullAngle = Math.atan2(vortex.y - dummy.y, vortex.x - dummy.x);
-              dummy.x += Math.cos(pullAngle) * 3.5;
-              dummy.y += Math.sin(pullAngle) * 3.5;
+            const d = Math.hypot(dummy.x - burst.x, dummy.y - burst.y);
+            if (d <= burst.currentR + dummy.r) {
+              dummy.hitFlash = 0.5;
+              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 14, dummy.y - dummy.r - 8, burst.damagePerTick, false, '○ RADIAL');
             }
           }
         }
 
-        // Swirling vortex ambient particles
-        if (Math.random() > 0.4) {
-          const orbitAngle = Math.random() * Math.PI * 2;
-          const orbitDist = vortex.r * (0.4 + Math.random() * 0.6);
-          particles.push({
-            x: vortex.x + Math.cos(orbitAngle) * orbitDist,
-            y: vortex.y + Math.sin(orbitAngle) * orbitDist,
-            vx: -Math.sin(orbitAngle) * 3.5 - Math.cos(orbitAngle) * 1.2,
-            vy: Math.cos(orbitAngle) * 3.5 - Math.sin(orbitAngle) * 1.2,
-            r: 2.5,
-            color: Math.random() > 0.5 ? '#c084fc' : '#e879f9',
-            life: 0.7,
-            decay: 0.04
-          });
-        }
-
-        if (vortex.life >= vortex.maxLife) {
-          activeVortexes.splice(i, 1);
+        if (burst.life >= burst.maxLife) {
+          activeRadialBursts.splice(i, 1);
         }
       }
 
@@ -1495,12 +1373,12 @@
         if (p.life <= 0) particles.splice(i, 1);
       }
 
-      // 8. Apex Glyph Flares Update
-      for (let i = apexGlyphFlares.length - 1; i >= 0; i--) {
-        const flare = apexGlyphFlares[i];
+      // 8. Acute Corner Flares Update
+      for (let i = acuteCornerFlares.length - 1; i >= 0; i--) {
+        const flare = acuteCornerFlares[i];
         flare.life -= flare.decay;
         flare.pulse += 0.16;
-        if (flare.life <= 0) apexGlyphFlares.splice(i, 1);
+        if (flare.life <= 0) acuteCornerFlares.splice(i, 1);
       }
 
       // 9. Damage Popups Update
@@ -1536,7 +1414,7 @@
       ctx.translate(cx, cy);
 
       renderTerrain();
-      renderPersistentVortexes();
+      renderRadialBursts();
       renderObstacles();
       renderTrainingDummies();
       renderSpells();
@@ -1549,7 +1427,7 @@
 
       // Screen-space UI Overlays & Gesture Strokes
       renderGestureOverlay();
-      renderApexGlyphFlares();
+      renderAcuteCornerFlares();
       renderScreenParticles();
     }
 
@@ -1595,38 +1473,22 @@
       ctx.restore();
     }
 
-    function renderPersistentVortexes() {
-      for (const v of activeVortexes) {
+    function renderRadialBursts() {
+      for (const b of activeRadialBursts) {
         ctx.save();
-        ctx.translate(v.x, v.y);
+        const progress = b.life / b.maxLife;
+        const alpha = Math.max(0, 1 - progress);
 
-        const fade = Math.min(1, (v.maxLife - v.life) / 25);
-        ctx.globalAlpha = 0.85 * fade;
-
-        // Swirling gravitational vortex
-        ctx.rotate(v.rotation);
-        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, v.r);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.3, 'rgba(192, 132, 252, 0.8)');
-        grad.addColorStop(0.7, 'rgba(109, 40, 217, 0.4)');
-        grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
-
-        ctx.fillStyle = grad;
+        ctx.strokeStyle = `rgba(192, 132, 252, ${alpha * 0.8})`;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.arc(0, 0, v.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(b.x, b.y, b.currentR, 0, Math.PI * 2);
+        ctx.stroke();
 
-        // Spiral arms
-        ctx.strokeStyle = '#c084fc';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = `rgba(232, 121, 249, ${alpha * 0.45})`;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        for (let a = 0; a < Math.PI * 4; a += 0.2) {
-          const r = (a / (Math.PI * 4)) * v.r;
-          const px = Math.cos(a) * r;
-          const py = Math.sin(a) * r;
-          if (a === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
+        ctx.arc(b.x, b.y, Math.max(2, b.currentR - 10), 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.restore();
@@ -1770,43 +1632,55 @@
         ctx.translate(spell.x, spell.y);
         ctx.rotate(spell.rotation);
 
-        const pulseScale = 1.0 + Math.sin(spell.pulsePhase) * 0.12;
+        const pulseScale = 1.0 + Math.sin(spell.pulsePhase) * 0.1;
         const currentR = spell.r * pulseScale;
 
-        if (spell.variant === 'crystalline') {
-          // Sharp Crystalline / Piercing Geometry (Faceted Prism & Orbiting Spikes)
+        if (spell.isSharp) {
+          // Sharp / Zigzag Strokes (acuteCorners >= 2):
+          // Jagged, faceted rendering with chiseled angular polygons and crystalline spines
           ctx.shadowColor = '#38bdf8';
           ctx.shadowBlur = 18;
 
-          // Faceted diamond spear body
+          // Main faceted shard body
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#0284c7';
           ctx.lineWidth = 2.5;
 
           ctx.beginPath();
-          ctx.moveTo(currentR * 1.6, 0); // front needle
-          ctx.lineTo(0, -currentR * 0.7);
-          ctx.lineTo(-currentR * 1.1, 0); // tail
-          ctx.lineTo(0, currentR * 0.7);
+          ctx.moveTo(currentR * 1.7, 0); // sharp needle tip
+          ctx.lineTo(currentR * 0.4, -currentR * 0.65);
+          ctx.lineTo(-currentR * 0.3, -currentR * 0.85); // jagged upper barb
+          ctx.lineTo(-currentR * 0.15, -currentR * 0.45);
+          ctx.lineTo(-currentR * 1.25, 0); // chiseled tail
+          ctx.lineTo(-currentR * 0.15, currentR * 0.45);
+          ctx.lineTo(-currentR * 0.3, currentR * 0.85); // jagged lower barb
+          ctx.lineTo(currentR * 0.4, currentR * 0.65);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Internal prismatic facets
+          // Prismatic facet lines
           ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
           ctx.beginPath();
-          ctx.moveTo(currentR * 1.6, 0);
+          ctx.moveTo(currentR * 1.7, 0);
           ctx.lineTo(-currentR * 0.4, -currentR * 0.35);
-          ctx.lineTo(-currentR * 1.1, 0);
+          ctx.lineTo(-currentR * 1.25, 0);
           ctx.lineTo(-currentR * 0.4, currentR * 0.35);
           ctx.closePath();
           ctx.fill();
 
-          // Orbiting sharp crystal flards
+          ctx.strokeStyle = '#67e8f9';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(currentR * 1.7, 0);
+          ctx.lineTo(-currentR * 1.25, 0);
+          ctx.stroke();
+
+          // Orbiting jagged crystal shards
           for (let s = 0; s < 3; s++) {
-            const sang = spell.life * 0.1 + (s * Math.PI * 2 / 3);
-            const sx = Math.cos(sang) * (currentR * 1.15);
-            const sy = Math.sin(sang) * (currentR * 1.15);
+            const sang = spell.life * 0.12 + (s * Math.PI * 2 / 3);
+            const sx = Math.cos(sang) * (currentR * 1.2);
+            const sy = Math.sin(sang) * (currentR * 1.2);
 
             ctx.save();
             ctx.translate(sx, sy);
@@ -1815,17 +1689,18 @@
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(0, -5);
-            ctx.lineTo(3.5, 0);
-            ctx.lineTo(0, 5);
-            ctx.lineTo(-3.5, 0);
+            ctx.moveTo(0, -6);
+            ctx.lineTo(4, 0);
+            ctx.lineTo(0, 6);
+            ctx.lineTo(-4, 0);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
             ctx.restore();
           }
         } else {
-          // Fluid / Resonant Variant: Pulsing undulating liquid orb with wave rings
+          // Smooth Strokes (acuteCorners < 2):
+          // Aerodynamic smooth orb with concentric flowing energy rings
           ctx.shadowColor = '#c084fc';
           ctx.shadowBlur = 18;
 
@@ -1840,16 +1715,16 @@
           ctx.arc(0, 0, currentR, 0, Math.PI * 2);
           ctx.fill();
 
-          // Fluid ripple rings
+          // Smooth aerodynamic slipstream rings
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.ellipse(0, 0, currentR * 0.78, currentR * 0.4, spell.pulsePhase, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, currentR * 0.8, currentR * 0.4, spell.pulsePhase, 0, Math.PI * 2);
           ctx.stroke();
 
           ctx.strokeStyle = 'rgba(192, 132, 252, 0.6)';
           ctx.beginPath();
-          ctx.ellipse(0, 0, currentR * 1.25, currentR * 0.65, -spell.pulsePhase * 0.8, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, currentR * 1.25, currentR * 0.6, -spell.pulsePhase * 0.8, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -1863,16 +1738,16 @@
         ctx.translate(sp.x, sp.y);
         ctx.rotate(Math.atan2(sp.vy, sp.vx));
 
-        // Piercing diamond shard
+        // Faceted diamond kinetic shard
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = '#38bdf8';
         ctx.shadowBlur = 10;
 
         ctx.beginPath();
-        ctx.moveTo(9, 0);
-        ctx.lineTo(-5, -3.5);
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -4);
         ctx.lineTo(-2, 0);
-        ctx.lineTo(-5, 3.5);
+        ctx.lineTo(-6, 4);
         ctx.closePath();
         ctx.fill();
 
@@ -1956,10 +1831,20 @@
       ctx.shadowBlur = 0;
       ctx.stroke();
 
-      // Core white light
+      // Core white trace
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.5;
       ctx.stroke();
+
+      // Highlight detected acute corners along drawn line
+      for (const corner of gesture.detectedCorners) {
+        ctx.fillStyle = '#67e8f9';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(corner.x, corner.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Lead cursor
       const tip = gesture.points[gesture.points.length - 1];
@@ -1973,9 +1858,8 @@
       ctx.restore();
     }
 
-    // Visual Feedback: Brief burst of sharp glyph sparks at detected apex point along drawn stroke
-    function renderApexGlyphFlares() {
-      for (const flare of apexGlyphFlares) {
+    function renderAcuteCornerFlares() {
+      for (const flare of acuteCornerFlares) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, flare.life);
 
@@ -1989,7 +1873,7 @@
         ctx.shadowBlur = 16;
         ctx.lineWidth = 2;
 
-        // Radiant 4-pointed sharp glyph star
+        // Sharp 4-pointed diamond star
         ctx.beginPath();
         ctx.moveTo(0, -currentSize);
         ctx.quadraticCurveTo(0, 0, currentSize, 0);
@@ -1998,15 +1882,6 @@
         ctx.quadraticCurveTo(0, 0, 0, -currentSize);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
-
-        // 4 sharp satellite spikes
-        ctx.strokeStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(-currentSize * 1.35, 0);
-        ctx.lineTo(currentSize * 1.35, 0);
-        ctx.moveTo(0, -currentSize * 1.35);
-        ctx.lineTo(0, currentSize * 1.35);
         ctx.stroke();
 
         ctx.restore();
