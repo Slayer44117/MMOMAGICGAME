@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Arcane Weave: Foundational Magic</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0d1217;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #e2e8f0;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas#worldCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* HUD Elements */
+    .hud-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Top Left: Title & Controls Guide */
+    .guide-card {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      background: rgba(13, 20, 30, 0.78);
+      border: 1px solid rgba(130, 180, 255, 0.25);
+      border-radius: 10px;
+      padding: 14px 18px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      max-width: 320px;
+      pointer-events: auto;
+    }
+    .guide-card h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #93c5fd;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .guide-card h1 span {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+    .guide-card p {
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .key-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #7dd3fc;
+    }
+    .rule-tag {
+      font-size: 0.74rem;
+      color: #facc15;
+      background: rgba(250, 204, 21, 0.1);
+      border-left: 3px solid #facc15;
+      padding: 4px 8px;
+      border-radius: 0 4px 4px 0;
+      margin-top: 6px;
+    }
+
+    /* Live Spell Metrics Overlay */
+    .metrics-panel {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: rgba(13, 20, 30, 0.78);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 10px;
+      padding: 12px 18px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      min-width: 220px;
+      transition: all 0.2s ease;
+    }
+    .metrics-panel.drawing {
+      border-color: #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+    }
+    .metrics-panel h2 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #c084fc;
+      margin-bottom: 8px;
+    }
+    .metrics-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+      color: #94a3b8;
+    }
+    .metrics-val {
+      font-family: monospace;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+    .meter-bar {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 3px 0 7px 0;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #c084fc);
+      transition: width 0.08s linear;
+    }
+
+    /* Bottom status banner */
+    .status-toast {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 8px 18px;
+      border-radius: 24px;
+      font-size: 0.82rem;
+      letter-spacing: 0.5px;
+      color: #bae6fd;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      transition: opacity 0.3s;
+    }
+
+    /* Quick mode selector for trackpads/touch */
+    .mode-switch {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .mode-btn {
+      background: rgba(20, 27, 40, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #cbd5e1;
+      padding: 7px 12px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      color: #ffffff;
+      font-weight: bold;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="worldCanvas"></canvas>
+
+    <div class="hud-layer">
+      <!-- Player Manual -->
+      <div class="guide-card">
+        <h1><span></span> Arcane Weave</h1>
+        <p><span class="key-badge">W</span> <span class="key-badge">A</span> <span class="key-badge">S</span> <span class="key-badge">D</span> / Arrows to steer your mage.</p>
+        <p>Hold <span class="key-badge">Right Mouse</span> or <span class="key-badge">Shift + Left Drag</span> to carve magical strokes.</p>
+        <div class="rule-tag">
+          ✦ <b>Stroke Length</b> determines <b>Orb Radius & Power</b>.<br>
+          ✦ <b>Drawing Speed</b> determines <b>Orb Velocity</b>.
+        </div>
+      </div>
+
+      <!-- Live Gesture Metrics Panel -->
+      <div class="metrics-panel" id="metricsPanel">
+        <h2 id="panelTitle">Aether Gauge</h2>
+        <div class="metrics-row">
+          <span>Stroke Length:</span>
+          <span class="metrics-val" id="valLength">0 px</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="meterLength"></div></div>
+
+        <div class="metrics-row">
+          <span>Weave Speed:</span>
+          <span class="metrics-val" id="valSpeed">0 px/s</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="meterSpeed"></div></div>
+
+        <div class="metrics-row">
+          <span>Cast Status:</span>
+          <span class="metrics-val" id="valState">Awaiting Gesture</span>
+        </div>
+      </div>
+
+      <div class="status-toast" id="statusToast">Draw a stroke to weave and launch your spell</div>
+
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btnRightDrag">Default (R-Click / Shift)</button>
+        <button class="mode-btn" id="btnLeftDraw">Left-Click Weave Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- AUDIO SYSTEM (Web Audio API Synthesizer) ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playStrokeTick(intensity = 0.5) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const now = this.ctx.currentTime;
+        osc.frequency.setValueAtTime(400 + intensity * 600, now);
+        osc.frequency.exponentialRampToValueAtTime(1200 + intensity * 800, now + 0.04);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+      playCastSound(size, speed) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Pitch inversely related to size, directly related to speed
+        const baseFreq = Math.max(90, 420 - size * 4 + speed * 0.15);
+
+        const osc = this.ctx.createOscillator();
+        const sub = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = size > 24 ? 'triangle' : 'sine';
+        sub.type = 'sawtooth';
+
+        osc.frequency.setValueAtTime(baseFreq * 1.5, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.6, now + 0.28);
+
+        sub.frequency.setValueAtTime(baseFreq * 0.8, now);
+        sub.frequency.exponentialRampToValueAtTime(baseFreq * 0.3, now + 0.28);
+
+        const vol = Math.min(0.28, 0.08 + (size / 50) * 0.15);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+        osc.connect(gain);
+        sub.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        sub.start(now);
+        osc.stop(now + 0.32);
+        sub.stop(now + 0.32);
+      }
+      playHitSound(heavy = false) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = heavy ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(heavy ? 120 : 260, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
+
+        gain.gain.setValueAtTime(heavy ? 0.22 : 0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // --- GAME ENGINE SETUP ---
+    const canvas = document.getElementById('worldCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const valLength = document.getElementById('valLength');
+    const meterLength = document.getElementById('meterLength');
+    const valSpeed = document.getElementById('valSpeed');
+    const meterSpeed = document.getElementById('meterSpeed');
+    const valState = document.getElementById('valState');
+    const statusToast = document.getElementById('statusToast');
+    const metricsPanel = document.getElementById('metricsPanel');
+    const btnRightDrag = document.getElementById('btnRightDrag');
+    const btnLeftDraw = document.getElementById('btnLeftDraw');
+
+    let alternateLeftClickDraw = false;
+    btnRightDrag.addEventListener('click', () => {
+      alternateLeftClickDraw = false;
+      btnRightDrag.classList.add('active');
+      btnLeftDraw.classList.remove('active');
+      sound.init();
+    });
+    btnLeftDraw.addEventListener('click', () => {
+      alternateLeftClickDraw = true;
+      btnLeftDraw.classList.add('active');
+      btnRightDrag.classList.remove('active');
+      sound.init();
+    });
+
+    // Resize handling
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
+
+    function resize() {
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+      canvas.width = viewWidth;
+      canvas.height = viewHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Prevent default right click menu on game canvas
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // --- WORLD CONFIGURATION ---
+    const WORLD_SIZE = 2600;
+    const camera = {
+      x: WORLD_SIZE / 2,
+      y: WORLD_SIZE / 2,
+      targetX: WORLD_SIZE / 2,
+      targetY: WORLD_SIZE / 2,
+      zoom: 1
+    };
+
+    // Obstacles
+    const obstacles = [];
+    const trainingDummies = [];
+
+    function seedWorld() {
+      // Boundaries as rocks
+      for (let i = 0; i < WORLD_SIZE; i += 70) {
+        obstacles.push({ x: i, y: 35, r: 35, type: 'border_rock', color: '#273644' });
+        obstacles.push({ x: i, y: WORLD_SIZE - 35, r: 35, type: 'border_rock', color: '#273644' });
+        obstacles.push({ x: 35, y: i, r: 35, type: 'border_rock', color: '#273644' });
+        obstacles.push({ x: WORLD_SIZE - 35, y: i, r: 35, type: 'border_rock', color: '#273644' });
+      }
+
+      // Ancient Monoliths & Trees
+      const randomSeed = (seed) => {
+        let s = seed;
+        return () => {
+          s = (s * 9301 + 49297) % 233280;
+          return s / 233280;
+        };
+      };
+      const rng = randomSeed(1337);
+
+      for (let i = 0; i < 48; i++) {
+        const ox = 200 + rng() * (WORLD_SIZE - 400);
+        const oy = 200 + rng() * (WORLD_SIZE - 400);
+
+        // Don't place right on the player's initial spawn
+        const distToCenter = Math.hypot(ox - WORLD_SIZE / 2, oy - WORLD_SIZE / 2);
+        if (distToCenter < 180) continue;
+
+        const isMonolith = rng() > 0.65;
+        if (isMonolith) {
+          obstacles.push({
+            x: ox,
+            y: oy,
+            r: 28 + rng() * 14,
+            type: 'monolith',
+            glowPhase: rng() * Math.PI * 2,
+            runeColor: rng() > 0.5 ? '#60a5fa' : '#c084fc'
+          });
+        } else {
+          obstacles.push({
+            x: ox,
+            y: oy,
+            r: 32 + rng() * 18,
+            type: 'ancient_tree',
+            foliageColor: rng() > 0.5 ? '#1b4d3e' : '#1e3a34'
+          });
+        }
+      }
+
+      // Add a circle of interactive Training Crystal Obelisks around player center
+      const dummyAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5, Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+      dummyAngles.forEach((angle, idx) => {
+        const dist = 360;
+        trainingDummies.push({
+          id: idx,
+          x: WORLD_SIZE / 2 + Math.cos(angle) * dist,
+          y: WORLD_SIZE / 2 + Math.sin(angle) * dist,
+          r: 26,
+          hp: 100,
+          maxHp: 100,
+          hitFlash: 0,
+          pulse: idx
+        });
+      });
+    }
+    seedWorld();
+
+    // Floating particles & foliage decoration in world
+    const groundDetails = [];
+    for (let i = 0; i < 350; i++) {
+      groundDetails.push({
+        x: Math.random() * WORLD_SIZE,
+        y: Math.random() * WORLD_SIZE,
+        size: 2 + Math.random() * 4,
+        hue: Math.random() > 0.6 ? '#224a35' : '#1d3f30'
+      });
+    }
+
+    // --- PLAYER STATE ---
+    const player = {
+      x: WORLD_SIZE / 2,
+      y: WORLD_SIZE / 2,
+      vx: 0,
+      vy: 0,
+      speed: 4.8,
+      accel: 0.85,
+      friction: 0.82,
+      r: 18,
+      facingAngle: 0,
+      castAnim: 0,
+      walkCycle: 0
+    };
+
+    // Keyboard Input
+    const keys = {
+      KeyW: false,
+      KeyA: false,
+      KeyS: false,
+      KeyD: false,
+      ArrowUp: false,
+      ArrowLeft: false,
+      ArrowDown: false,
+      ArrowRight: false,
+      ShiftLeft: false,
+      ShiftRight: false
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (keys.hasOwnProperty(e.code)) {
+        keys[e.code] = true;
+      }
+      sound.init();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (keys.hasOwnProperty(e.code)) {
+        keys[e.code] = false;
+      }
+    });
+
+    // --- GESTURE DRAWING STATE ---
+    // Drawing takes place on screen overlay, mapping to gesture metrics
+    const gesture = {
+      isDrawing: false,
+      points: [], // {x, y, t}
+      minX: 0,
+      maxX: 0,
+      minY: 0,
+      maxY: 0,
+      totalLength: 0,
+      startTime: 0,
+      lastTickLength: 0
+    };
+
+    const mousePos = {
+      screenX: viewWidth / 2,
+      screenY: viewHeight / 2,
+      worldX: player.x,
+      worldY: player.y
+    };
+
+    function updateMouseWorld() {
+      mousePos.worldX = mousePos.screenX + (camera.x - viewWidth / 2);
+      mousePos.worldY = mousePos.screenY + (camera.y - viewHeight / 2);
+    }
+
+    // Mouse & Pointer handlers
+    function isGestureTrigger(e) {
+      if (alternateLeftClickDraw) {
+        return e.button === 0;
+      }
+      return e.button === 2 || (e.button === 0 && (e.shiftKey || keys.ShiftLeft || keys.ShiftRight));
+    }
+
+    window.addEventListener('mousedown', (e) => {
+      sound.init();
+      mousePos.screenX = e.clientX;
+      mousePos.screenY = e.clientY;
+      updateMouseWorld();
+
+      if (isGestureTrigger(e)) {
+        startGesture(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      mousePos.screenX = e.clientX;
+      mousePos.screenY = e.clientY;
+      updateMouseWorld();
+
+      if (gesture.isDrawing) {
+        addGesturePoint(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (gesture.isDrawing) {
+        finishGesture();
+      }
+    });
+
+    // Touch Support for mobile / touchpads
+    window.addEventListener('touchstart', (e) => {
+      sound.init();
+      if (e.touches.length > 0) {
+        const t = e.touches[0];
+        mousePos.screenX = t.clientX;
+        mousePos.screenY = t.clientY;
+        updateMouseWorld();
+        startGesture(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (gesture.isDrawing && e.touches.length > 0) {
+        const t = e.touches[0];
+        mousePos.screenX = t.clientX;
+        mousePos.screenY = t.clientY;
+        updateMouseWorld();
+        addGesturePoint(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', (e) => {
+      if (gesture.isDrawing) {
+        finishGesture();
+      }
+    });
+
+    function startGesture(x, y) {
+      gesture.isDrawing = true;
+      const now = performance.now();
+      gesture.startTime = now;
+      gesture.points = [{ x, y, t: now }];
+      gesture.minX = x;
+      gesture.maxX = x;
+      gesture.minY = y;
+      gesture.maxY = y;
+      gesture.totalLength = 0;
+      gesture.lastTickLength = 0;
+
+      metricsPanel.classList.add('drawing');
+      valState.textContent = 'Channeling...';
+      valState.style.color = '#38bdf8';
+      sound.playStrokeTick(0.2);
+    }
+
+    function addGesturePoint(x, y) {
+      const now = performance.now();
+      const last = gesture.points[gesture.points.length - 1];
+      const dx = x - last.x;
+      const dy = y - last.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Sample every 4px for smooth curves
+      if (dist >= 4) {
+        gesture.points.push({ x, y, t: now });
+        gesture.totalLength += dist;
+        gesture.minX = Math.min(gesture.minX, x);
+        gesture.maxX = Math.max(gesture.maxX, x);
+        gesture.minY = Math.min(gesture.minY, y);
+        gesture.maxY = Math.max(gesture.maxY, y);
+
+        // Sound chime progression
+        if (gesture.totalLength - gesture.lastTickLength > 80) {
+          const intensity = Math.min(1.0, gesture.totalLength / 800);
+          sound.playStrokeTick(intensity);
+          gesture.lastTickLength = gesture.totalLength;
+        }
+
+        // Emit drawing spark particles
+        spawnGestureSpark(x, y);
+      }
+    }
+
+    function finishGesture() {
+      gesture.isDrawing = false;
+      metricsPanel.classList.remove('drawing');
+
+      const now = performance.now();
+      const durationMs = Math.max(25, now - gesture.startTime);
+      const durationSec = durationMs / 1000;
+      const length = gesture.totalLength;
+      const speed = length / durationSec; // px per second
+
+      // If stroke is too tiny/accidental click, ignore
+      if (length < 25 || gesture.points.length < 3) {
+        valState.textContent = 'Stroke too brief';
+        valState.style.color = '#94a3b8';
+        gesture.points = [];
+        return;
+      }
+
+      valState.textContent = 'Spell Released!';
+      valState.style.color = '#34d399';
+
+      // TRAIT CALCULATIONS:
+      // 1. Stroke Length -> Orb Scale (from min radius 10 to max 65)
+      // 2. Stroke Speed -> Projectile Velocity (from min 5.0 to max 24.0)
+      const orbRadius = Math.min(65, Math.max(10, 10 + (length / 850) * 45));
+      const orbVelocity = Math.min(24.0, Math.max(5.0, 5.0 + (speed / 1200) * 16));
+
+      castTraitSpell(orbRadius, orbVelocity, length, speed);
+
+      // Fade out stroke
+      statusToast.textContent = `Cast: Size ${orbRadius.toFixed(1)}px | Speed ${orbVelocity.toFixed(1)}u (Weave: ${Math.round(length)}px @ ${Math.round(speed)}px/s)`;
+
+      setTimeout(() => {
+        gesture.points = [];
+      }, 350);
+    }
+
+    // --- SPELLS & PROJECTILES ---
+    const activeSpells = [];
+    const particles = [];
+    const damagePopups = [];
+
+    function castTraitSpell(radius, velocity, strokeLength, drawingSpeed) {
+      player.castAnim = 1.0;
+
+      // Cast direction: from player to current target cursor in world space
+      const dx = mousePos.worldX - player.x;
+      const dy = mousePos.worldY - player.y;
+      const angle = Math.atan2(dy, dx);
+
+      // Trait color blend:
+      // High speed = cyan / lightning sparks
+      // Large size = rich violet / celestial gold
+      const isHighSpeed = velocity > 15;
+      const isLargeOrb = radius > 30;
+
+      const spell = {
+        x: player.x + Math.cos(angle) * (player.r + radius * 0.4),
+        y: player.y + Math.sin(angle) * (player.r + radius * 0.4),
+        vx: Math.cos(angle) * velocity,
+        vy: Math.sin(angle) * velocity,
+        r: radius,
+        speed: velocity,
+        length: strokeLength,
+        rawSpeed: drawingSpeed,
+        life: 0,
+        maxLife: 260,
+        isHighSpeed,
+        isLargeOrb,
+        trailTimer: 0,
+        pulsePhase: Math.random() * Math.PI
+      };
+
+      activeSpells.push(spell);
+      sound.playCastSound(radius, velocity);
+
+      // Casting kickback burst
+      for (let i = 0; i < 18; i++) {
+        const spread = angle + (Math.random() - 0.5) * 1.2;
+        const pSpeed = Math.random() * 4 + 2;
+        particles.push({
+          x: spell.x,
+          y: spell.y,
+          vx: Math.cos(spread) * pSpeed + player.vx * 0.2,
+          vy: Math.sin(spread) * pSpeed + player.vy * 0.2,
+          r: Math.random() * 3 + 2,
+          color: isHighSpeed ? '#38bdf8' : '#c084fc',
+          life: 1.0,
+          decay: 0.04 + Math.random() * 0.04
+        });
+      }
+    }
+
+    // Particle helpers
+    function spawnGestureSpark(screenX, screenY) {
+      particles.push({
+        isScreenSpace: true,
+        x: screenX + (Math.random() - 0.5) * 8,
+        y: screenY + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.5) * 2,
+        vy: (Math.random() - 0.5) * 2,
+        r: Math.random() * 3 + 1.5,
+        color: Math.random() > 0.4 ? '#67e8f9' : '#e879f9',
+        life: 1.0,
+        decay: 0.05 + Math.random() * 0.05
+      });
+    }
+
+    function createExplosion(x, y, radius, isHighSpeed) {
+      sound.playHitSound(radius > 26);
+      const count = Math.floor(18 + radius * 0.8);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const force = Math.random() * (radius * 0.28) + 1.5;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * force,
+          vy: Math.sin(angle) * force,
+          r: Math.random() * (radius * 0.16) + 1.5,
+          color: isHighSpeed
+            ? (Math.random() > 0.5 ? '#38bdf8' : '#e0f2fe')
+            : (Math.random() > 0.5 ? '#c084fc' : '#fbbf24'),
+          life: 1.0,
+          decay: 0.025 + Math.random() * 0.035
+        });
+      }
+
+      // Add shockwave ring
+      particles.push({
+        x: x,
+        y: y,
+        isRing: true,
+        r: 6,
+        maxR: radius * 2.2,
+        color: isHighSpeed ? 'rgba(56, 189, 248, 0.7)' : 'rgba(192, 132, 252, 0.7)',
+        life: 1.0,
+        decay: 0.04
+      });
+    }
+
+    function spawnDamagePopup(x, y, amount, isCritical) {
+      damagePopups.push({
+        x,
+        y,
+        text: Math.round(amount).toString(),
+        life: 1.0,
+        vy: -1.6,
+        color: isCritical ? '#facc15' : '#38bdf8',
+        size: isCritical ? 20 : 15
+      });
+    }
+
+    // --- GAME LOOP & UPDATES ---
+    let lastTimestamp = performance.now();
+
+    function update(dt) {
+      // 1. Player Movement & Physics
+      let moveX = 0;
+      let moveY = 0;
+
+      if (keys.KeyW || keys.ArrowUp) moveY -= 1;
+      if (keys.KeyS || keys.ArrowDown) moveY += 1;
+      if (keys.KeyA || keys.ArrowLeft) moveX -= 1;
+      if (keys.KeyD || keys.ArrowRight) moveX += 1;
+
+      if (moveX !== 0 && moveY !== 0) {
+        const invLen = 1 / Math.SQRT2;
+        moveX *= invLen;
+        moveY *= invLen;
+      }
+
+      player.vx += moveX * player.speed * player.accel;
+      player.vy += moveY * player.speed * player.accel;
+
+      player.vx *= player.friction;
+      player.vy *= player.friction;
+
+      // Obstacle & Boundary Collisions for Player
+      let nextX = player.x + player.vx;
+      let nextY = player.y + player.vy;
+
+      // World bounds clamp
+      nextX = Math.max(player.r + 20, Math.min(WORLD_SIZE - player.r - 20, nextX));
+      nextY = Math.max(player.r + 20, Math.min(WORLD_SIZE - player.r - 20, nextY));
+
+      // Check static obstacles
+      for (const obs of obstacles) {
+        const dist = Math.hypot(nextX - obs.x, nextY - obs.y);
+        const minDist = player.r + obs.r;
+        if (dist < minDist) {
+          const pushAngle = Math.atan2(nextY - obs.y, nextX - obs.x);
+          nextX = obs.x + Math.cos(pushAngle) * minDist;
+          nextY = obs.y + Math.sin(pushAngle) * minDist;
+        }
+      }
+
+      // Check training dummies
+      for (const dummy of trainingDummies) {
+        const dist = Math.hypot(nextX - dummy.x, nextY - dummy.y);
+        const minDist = player.r + dummy.r;
+        if (dist < minDist) {
+          const pushAngle = Math.atan2(nextY - dummy.y, nextX - dummy.x);
+          nextX = dummy.x + Math.cos(pushAngle) * minDist;
+          nextY = dummy.y + Math.sin(pushAngle) * minDist;
+        }
+      }
+
+      player.x = nextX;
+      player.y = nextY;
+
+      // Update player facing angle toward mouse
+      const pToMouseX = mousePos.worldX - player.x;
+      const pToMouseY = mousePos.worldY - player.y;
+      player.facingAngle = Math.atan2(pToMouseY, pToMouseX);
+
+      // Walk bob cycle
+      const currentSpeed = Math.hypot(player.vx, player.vy);
+      if (currentSpeed > 0.2) {
+        player.walkCycle += 0.25;
+      }
+
+      if (player.castAnim > 0) {
+        player.castAnim = Math.max(0, player.castAnim - 0.05);
+      }
+
+      // 2. Camera Lerp smoothly towards player
+      camera.targetX = player.x;
+      camera.targetY = player.y;
+      camera.x += (camera.targetX - camera.x) * 0.1;
+      camera.y += (camera.targetY - camera.y) * 0.1;
+
+      // 3. Spells Update
+      for (let i = activeSpells.length - 1; i >= 0; i--) {
+        const spell = activeSpells[i];
+        spell.x += spell.vx;
+        spell.y += spell.vy;
+        spell.life++;
+        spell.pulsePhase += 0.15;
+
+        // Emitter trail
+        spell.trailTimer++;
+        if (spell.trailTimer % 2 === 0) {
+          const trailR = Math.max(2, spell.r * 0.35);
+          particles.push({
+            x: spell.x + (Math.random() - 0.5) * spell.r * 0.4,
+            y: spell.y + (Math.random() - 0.5) * spell.r * 0.4,
+            vx: -spell.vx * 0.12 + (Math.random() - 0.5) * 1.5,
+            vy: -spell.vy * 0.12 + (Math.random() - 0.5) * 1.5,
+            r: trailR,
+            color: spell.isHighSpeed ? '#38bdf8' : '#c084fc',
+            life: 0.8,
+            decay: 0.05
+          });
+        }
+
+        let hit = false;
+
+        // Collision with world bounds
+        if (spell.x < spell.r || spell.x > WORLD_SIZE - spell.r ||
+            spell.y < spell.r || spell.y > WORLD_SIZE - spell.r) {
+          hit = true;
+        }
+
+        // Collision with obstacles
+        if (!hit) {
+          for (const obs of obstacles) {
+            const d = Math.hypot(spell.x - obs.x, spell.y - obs.y);
+            if (d < spell.r + obs.r) {
+              hit = true;
+              break;
+            }
+          }
+        }
+
+        // Collision with interactive target dummies
+        if (!hit) {
+          for (const dummy of trainingDummies) {
+            const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
+            if (d < spell.r + dummy.r) {
+              hit = true;
+              dummy.hitFlash = 1.0;
+              const dmg = spell.r * 1.4 + spell.speed * 1.8;
+              const isCrit = spell.speed > 16 || spell.r > 38;
+              spawnDamagePopup(dummy.x, dummy.y - dummy.r, dmg, isCrit);
+              break;
+            }
+          }
+        }
+
+        if (hit || spell.life >= spell.maxLife) {
+          createExplosion(spell.x, spell.y, spell.r, spell.isHighSpeed);
+          activeSpells.splice(i, 1);
+        }
+      }
+
+      // 4. Update Target Dummies
+      for (const dummy of trainingDummies) {
+        if (dummy.hitFlash > 0) {
+          dummy.hitFlash = Math.max(0, dummy.hitFlash - 0.06);
+        }
+      }
+
+      // 5. Particles Update
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        if (p.isRing) {
+          p.r += (p.maxR - p.r) * 0.15;
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+        }
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      // 6. Damage Popups Update
+      for (let i = damagePopups.length - 1; i >= 0; i--) {
+        const pop = damagePopups[i];
+        pop.y += pop.vy;
+        pop.life -= 0.025;
+        if (pop.life <= 0) {
+          damagePopups.splice(i, 1);
+        }
+      }
+
+      // 7. Update Live HUD Values
+      if (gesture.isDrawing) {
+        const now = performance.now();
+        const durationSec = Math.max(0.01, (now - gesture.startTime) / 1000);
+        const liveSpeed = gesture.totalLength / durationSec;
+
+        valLength.textContent = `${Math.round(gesture.totalLength)} px`;
+        meterLength.style.width = `${Math.min(100, (gesture.totalLength / 800) * 100)}%`;
+
+        valSpeed.textContent = `${Math.round(liveSpeed)} px/s`;
+        meterSpeed.style.width = `${Math.min(100, (liveSpeed / 1200) * 100)}%`;
+      }
+    }
+
+    // --- RENDERING ---
+    function render() {
+      ctx.clearRect(0, 0, viewWidth, viewHeight);
+
+      // Camera transformation matrix
+      ctx.save();
+      const cx = viewWidth / 2 - camera.x;
+      const cy = viewHeight / 2 - camera.y;
+      ctx.translate(cx, cy);
+
+      // A. Ground & Grassy Terrain
+      renderTerrain();
+
+      // B. Obstacles & Monoliths
+      renderObstacles();
+
+      // C. Target Dummies
+      renderTrainingDummies();
+
+      // D. Active Magic Orbs (Trait spells)
+      renderSpells();
+
+      // E. Player Avatar
+      renderPlayer();
+
+      // F. World Space Particles
+      renderWorldParticles();
+
+      // G. Damage numbers
+      renderDamageNumbers();
+
+      ctx.restore();
+
+      // H. Screen Space Overlays: Current Drawing Gesture & HUD trails
+      renderGestureOverlay();
+      renderScreenParticles();
+    }
+
+    function renderTerrain() {
+      // Background turf
+      ctx.fillStyle = '#0f241a';
+      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+      // Subtle ancient grid runes
+      ctx.strokeStyle = 'rgba(45, 90, 68, 0.25)';
+      ctx.lineWidth = 1;
+      const step = 80;
+      ctx.beginPath();
+      for (let x = 0; x <= WORLD_SIZE; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, WORLD_SIZE);
+      }
+      for (let y = 0; y <= WORLD_SIZE; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(WORLD_SIZE, y);
+      }
+      ctx.stroke();
+
+      // Ground details / moss patches
+      for (const d of groundDetails) {
+        ctx.fillStyle = d.hue;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Sanctuary casting circle in center
+      ctx.save();
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.3)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(WORLD_SIZE / 2, WORLD_SIZE / 2, 140, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.setLineDash([8, 12]);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.35)';
+      ctx.arc(WORLD_SIZE / 2, WORLD_SIZE / 2, 170, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderObstacles() {
+      for (const obs of obstacles) {
+        ctx.save();
+
+        if (obs.type === 'border_rock') {
+          ctx.fillStyle = obs.color;
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        } else if (obs.type === 'monolith') {
+          // Shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(obs.x + 8, obs.y + 12, obs.r * 1.1, obs.r * 0.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stone base
+          ctx.fillStyle = '#2d3748';
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glowing ancient inscription
+          obs.glowPhase += 0.02;
+          const glowAlpha = 0.4 + 0.3 * Math.sin(obs.glowPhase);
+          ctx.strokeStyle = obs.runeColor;
+          ctx.lineWidth = 3;
+          ctx.globalAlpha = glowAlpha;
+          ctx.stroke();
+
+          // Center rune
+          ctx.fillStyle = obs.runeColor;
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, obs.r * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obs.type === 'ancient_tree') {
+          // Shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+          ctx.beginPath();
+          ctx.ellipse(obs.x + 10, obs.y + 14, obs.r * 1.2, obs.r * 0.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Canopy
+          ctx.fillStyle = obs.foliageColor;
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Inner foliage highlight
+          ctx.fillStyle = '#2a6953';
+          ctx.beginPath();
+          ctx.arc(obs.x - obs.r * 0.2, obs.y - obs.r * 0.2, obs.r * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function renderTrainingDummies() {
+      for (const d of trainingDummies) {
+        ctx.save();
+        d.pulse += 0.04;
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(d.x + 4, d.y + 10, d.r * 1.1, d.r * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crystal pillar body
+        ctx.fillStyle = d.hitFlash > 0 ? '#ffffff' : '#334155';
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing Core
+        ctx.fillStyle = d.hitFlash > 0 ? '#facc15' : '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10 + Math.sin(d.pulse) * 4;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Target Rings
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r * 1.35, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function renderPlayer() {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
+      // Player shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 10, player.r * 1.1, player.r * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Walking bob offset
+      const bobY = Math.sin(player.walkCycle) * 2.5;
+
+      // Rotate to face direction
+      ctx.rotate(player.facingAngle);
+
+      // Mage Robe base
+      ctx.fillStyle = '#1e1b4b'; // Deep mystic indigo
+      ctx.beginPath();
+      ctx.arc(0, bobY, player.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#6366f1';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Mantle / Cowl
+      ctx.fillStyle = '#312e81';
+      ctx.beginPath();
+      ctx.arc(-2, bobY, player.r * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing Amulet / Face Core
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(8, bobY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Casting Hands / Staff node
+      const handExtend = player.castAnim * 8;
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.arc(16 + handExtend, bobY - 8, 4, 0, Math.PI * 2);
+      ctx.arc(16 + handExtend, bobY + 8, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderSpells() {
+      for (const spell of activeSpells) {
+        ctx.save();
+        ctx.translate(spell.x, spell.y);
+
+        const pulseScale = 1.0 + Math.sin(spell.pulsePhase) * 0.12;
+        const currentR = spell.r * pulseScale;
+
+        // Outer Arcane Aura Bloom
+        const auraColor = spell.isHighSpeed ? 'rgba(56, 189, 248, 0.35)' : 'rgba(192, 132, 252, 0.4)';
+        ctx.fillStyle = auraColor;
+        ctx.shadowColor = spell.isHighSpeed ? '#38bdf8' : '#c084fc';
+        ctx.shadowBlur = 18 + currentR * 0.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, currentR * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Core Sphere
+        const grad = ctx.createRadialGradient(0, 0, currentR * 0.1, 0, 0, currentR);
+        if (spell.isHighSpeed) {
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.4, '#7dd3fc');
+          grad.addColorStop(1, '#0284c7');
+        } else {
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.35, '#e879f9');
+          grad.addColorStop(0.85, '#9333ea');
+          grad.addColorStop(1, '#4c1d95');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, currentR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Internal energetic rings
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.5, currentR * 0.08);
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, currentR * 0.75, currentR * 0.35, spell.pulsePhase * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function renderWorldParticles() {
+      for (const p of particles) {
+        if (p.isScreenSpace) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+
+        if (p.isRing) {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function renderDamageNumbers() {
+      for (const pop of damagePopups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.font = `bold ${pop.size}px 'Segoe UI', monospace`;
+        ctx.fillStyle = pop.color;
+        ctx.shadowColor = '#000000';
+        ctx.shadowBlur = 4;
+        ctx.textAlign = 'center';
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function renderGestureOverlay() {
+      if (gesture.points.length < 2) return;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer ethereal glow
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.lineWidth = 14;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(gesture.points[0].x, gesture.points[0].y);
+      for (let i = 1; i < gesture.points.length; i++) {
+        ctx.lineTo(gesture.points[i].x, gesture.points[i].y);
+      }
+      ctx.stroke();
+
+      // Middle violet ribbon
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 6;
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+
+      // Inner brilliant white spark beam
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Tip indicator
+      const tip = gesture.points[gesture.points.length - 1];
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderScreenParticles() {
+      for (const p of particles) {
+        if (!p.isScreenSpace) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // --- MAIN TICK LOOP ---
+    function frame(time) {
+      const dt = Math.min(32, time - lastTimestamp);
+      lastTimestamp = time;
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
