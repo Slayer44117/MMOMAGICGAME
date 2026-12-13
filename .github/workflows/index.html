@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Drawn Rune Realms</title>
+  <style>
+    body { margin: 0; background: #0c1021; color: #f4f6ff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+    canvas { border: 2px solid #4cc9f0; border-radius: 8px; margin-top: 12px; background: #141b33; cursor: crosshair; }
+    .hud { margin-top: 10px; font-size: 14px; color: #bde0fe; }
+  </style>
+</head>
+<body>
+  <div class="hud">Draw a spell with your mouse/touch • Move with WASD/Arrows • Zone: Whispering Glade</div>
+  <canvas id="game" width="800" height="500"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const player = { x: 400, y: 250, speed: 3.5 };
+    const keys = {};
+    const spells = [];
+    let drawing = false;
+    let currentStroke = [];
+
+    window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+    window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+    canvas.addEventListener("pointerdown", e => {
+      drawing = true;
+      const rect = canvas.getBoundingClientRect();
+      currentStroke = [{ x: e.clientX - rect.left, y: e.clientY - rect.top, t: performance.now() }];
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      currentStroke.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, t: performance.now() });
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!drawing) return;
+      drawing = false;
+      if (currentStroke.length > 4) {
+        const durationMs = Math.max(1, currentStroke[currentStroke.length - 1].t - currentStroke[0].t);
+        const speedScore = Math.min(2.5, Math.max(0.5, 400 / durationMs));
+        const avgX = currentStroke.reduce((s, p) => s + p.x, 0) / currentStroke.length;
+        const avgY = currentStroke.reduce((s, p) => s + p.y, 0) / currentStroke.length;
+        const angle = Math.atan2(avgY - player.y, avgX - player.x);
+
+        spells.push({
+          x: player.x,
+          y: player.y,
+          vx: Math.cos(angle) * 4 * speedScore,
+          vy: Math.sin(angle) * 4 * speedScore,
+          radius: 10 * speedScore,
+          life: 90,
+          points: currentStroke.map(p => ({ dx: p.x - avgX, dy: p.y - avgY }))
+        });
+      }
+      currentStroke = [];
+    });
+
+    function update() {
+      if (keys["w"] || keys["arrowup"]) player.y -= player.speed;
+      if (keys["s"] || keys["arrowdown"]) player.y += player.speed;
+      if (keys["a"] || keys["arrowleft"]) player.x -= player.speed;
+      if (keys["d"] || keys["arrowright"]) player.x += player.speed;
+
+      player.x = Math.max(20, Math.min(canvas.width - 20, player.x));
+      player.y = Math.max(20, Math.min(canvas.height - 20, player.y));
+
+      for (let i = spells.length - 1; i >= 0; i--) {
+        const s = spells[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 1;
+        if (s.life <= 0) spells.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Semi-open world landmark
+      ctx.strokeStyle = "#2b3a67";
+      ctx.beginPath();
+      ctx.arc(400, 250, 140, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Player
+      ctx.fillStyle = "#90e0ef";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Active spells
+      for (const s of spells) {
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        s.points.forEach((pt, idx) => {
+          const px = s.x + pt.dx * 0.35;
+          const py = s.y + pt.dy * 0.35;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      // Live stroke preview
+      if (currentStroke.length > 1) {
+        ctx.strokeStyle = "#ff70a6";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        currentStroke.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
