@@ -51,13 +51,13 @@
       position: absolute;
       top: 18px;
       left: 18px;
-      background: rgba(11, 17, 26, 0.85);
+      background: rgba(11, 17, 26, 0.88);
       border: 1px solid rgba(130, 180, 255, 0.25);
       border-radius: 10px;
       padding: 14px 18px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-      max-width: 360px;
+      max-width: 370px;
       pointer-events: auto;
     }
     .guide-card h1 {
@@ -121,13 +121,13 @@
       position: absolute;
       top: 18px;
       right: 18px;
-      background: rgba(11, 17, 26, 0.85);
+      background: rgba(11, 17, 26, 0.88);
       border: 1px solid rgba(168, 85, 247, 0.3);
       border-radius: 10px;
       padding: 12px 18px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-      min-width: 260px;
+      min-width: 280px;
       transition: all 0.2s ease;
     }
     .metrics-panel.drawing {
@@ -136,11 +136,11 @@
     }
     .metrics-panel.sharp-crystalline {
       border-color: #38bdf8;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.5);
     }
     .metrics-panel.fluid-resonant {
       border-color: #c084fc;
-      box-shadow: 0 0 24px rgba(192, 132, 252, 0.45);
+      box-shadow: 0 0 24px rgba(192, 132, 252, 0.5);
     }
     .metrics-panel h2 {
       font-size: 0.8rem;
@@ -153,7 +153,7 @@
       display: flex;
       justify-content: space-between;
       font-size: 0.78rem;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       color: #94a3b8;
     }
     .metrics-val {
@@ -167,7 +167,7 @@
       background: rgba(255, 255, 255, 0.1);
       border-radius: 2px;
       overflow: hidden;
-      margin: 3px 0 7px 0;
+      margin: 2px 0 6px 0;
     }
     .meter-fill {
       height: 100%;
@@ -175,11 +175,8 @@
       background: linear-gradient(90deg, #38bdf8, #c084fc);
       transition: width 0.08s linear;
     }
-    .apex-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-weight: 700;
+    .meter-fill.sharp-fill {
+      background: linear-gradient(90deg, #38bdf8, #67e8f9, #ffffff);
     }
 
     /* Bottom status banner */
@@ -188,7 +185,7 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 9px 20px;
       border-radius: 24px;
@@ -241,12 +238,12 @@
         <p><span class="key-badge">W</span> <span class="key-badge">A</span> <span class="key-badge">S</span> <span class="key-badge">D</span> / Arrows to steer your mage.</p>
         <p>Hold <span class="key-badge">Right Mouse</span> or <span class="key-badge">Shift + Left Drag</span> to carve magical strokes.</p>
         <div class="rule-tag">
-          ✦ <b>Length</b> = Scale & Power | <b>Speed</b> = Projectile Velocity
+          ✦ <b>Length</b> = Scale & Damage | <b>Speed</b> = Base Velocity
         </div>
         <div class="sharpness-tag">
-          ✦ <b>Acute Corner Splintering (Turns &gt; 60°):</b><br>
-          • <b>Sharp/Zigzag (Acute Corners &ge; 2):</b> Jagged faceted spell. Upon impact, fractures into <b>(Corners &times; 2) ricocheting crystal shards</b> that deflect off terrain and strike targets for secondary kinetic damage!<br>
-          • <b>Smooth (Acute Corners &lt; 2):</b> Aerodynamic velocity with continuous radial burst damage on hit.
+          ✦ <b>Corner Sharpness Modifier (&gt;65° Deflections):</b><br>
+          • <b>High Sharpness (Zigzags/Stars):</b> Imbued with <i>Fracture Spikes</i>—gains piercing velocity that drills through foes, bursting into razor shrapnel shards on impact.<br>
+          • <b>Low Sharpness (Smooth Curves/Circles):</b> Cohesive surface tension pulls magnetically toward targets, leaving lingering elemental damage rings!
         </div>
       </div>
 
@@ -266,12 +263,13 @@
         <div class="meter-bar"><div class="meter-fill" id="meterSpeed"></div></div>
 
         <div class="metrics-row">
-          <span>Acute Corners (&gt;60°):</span>
-          <span class="metrics-val apex-badge" id="valApex">0 (Smooth)</span>
+          <span>Sharpness Score (&gt;65°):</span>
+          <span class="metrics-val" id="valSharpness">0% (0 turns)</span>
         </div>
+        <div class="meter-bar"><div class="meter-fill sharp-fill" id="meterSharpness"></div></div>
 
         <div class="metrics-row" style="margin-top: 4px;">
-          <span>Geometry State:</span>
+          <span>Spell Trait:</span>
           <span class="metrics-val" id="valState">Awaiting Gesture</span>
         </div>
       </div>
@@ -322,32 +320,32 @@
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(2400, now);
-        osc.frequency.exponentialRampToValueAtTime(4200, now + 0.05);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(2600, now);
+        osc.frequency.exponentialRampToValueAtTime(4800, now + 0.05);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.085);
+        osc.stop(now + 0.08);
       }
       playCastSound(size, speed, isSharp) {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const baseFreq = Math.max(90, 400 - size * 4 + speed * 0.15);
+        const baseFreq = Math.max(90, 420 - size * 4 + speed * 0.15);
 
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
 
         if (isSharp) {
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(baseFreq * 2.3, now);
-          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.85, now + 0.28);
+          osc.frequency.setValueAtTime(baseFreq * 2.8, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.1, now + 0.28);
         } else {
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(baseFreq * 1.4, now);
-          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + 0.35);
+          osc.frequency.setValueAtTime(baseFreq * 1.3, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + 0.38);
         }
 
         const vol = Math.min(0.25, 0.08 + (size / 50) * 0.14);
@@ -359,51 +357,66 @@
         osc.start(now);
         osc.stop(now + 0.34);
       }
-      playSplinterBurst() {
+      playFractureBurst() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(1600, now);
-        osc.frequency.exponentialRampToValueAtTime(320, now + 0.15);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.frequency.setValueAtTime(1850, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.16);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.17);
+        osc.stop(now + 0.18);
       }
       playRicochetSound() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        const f = 2100 + Math.random() * 900;
+        osc.type = 'triangle';
+        const f = 2400 + Math.random() * 1100;
         osc.frequency.setValueAtTime(f, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.6, now + 0.07);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.4, now + 0.06);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.085);
+        osc.stop(now + 0.075);
       }
-      playRadialBurstWave() {
+      playLingeringPulse() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(260, now);
-        osc.frequency.exponentialRampToValueAtTime(70, now + 0.28);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.22);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.3);
+        osc.stop(now + 0.24);
+      }
+      playMagneticHurl() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(450, now);
+        osc.frequency.linearRampToValueAtTime(560, now + 0.1);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
       }
       playHitSound(heavy = false) {
         if (!this.ctx) return;
@@ -411,9 +424,9 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = heavy ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(heavy ? 150 : 300, now);
+        osc.frequency.setValueAtTime(heavy ? 160 : 340, now);
         osc.frequency.exponentialRampToValueAtTime(45, now + 0.2);
-        gain.gain.setValueAtTime(heavy ? 0.22 : 0.1, now);
+        gain.gain.setValueAtTime(heavy ? 0.24 : 0.11, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -432,7 +445,8 @@
     const meterLength = document.getElementById('meterLength');
     const valSpeed = document.getElementById('valSpeed');
     const meterSpeed = document.getElementById('meterSpeed');
-    const valApex = document.getElementById('valApex');
+    const valSharpness = document.getElementById('valSharpness');
+    const meterSharpness = document.getElementById('meterSharpness');
     const valState = document.getElementById('valState');
     const statusToast = document.getElementById('statusToast');
     const metricsPanel = document.getElementById('metricsPanel');
@@ -580,14 +594,15 @@
       if (keys.hasOwnProperty(e.code)) keys[e.code] = false;
     });
 
-    // --- GESTURE DRAWING & ACUTE CORNER CALCULATION ---
+    // --- GESTURE DRAWING & SHARPNESS VECTOR ANALYSIS ---
     const gesture = {
       isDrawing: false,
       points: [], // {x, y, t}
       totalLength: 0,
       startTime: 0,
       lastTickLength: 0,
-      detectedCorners: [], // {x, y, angleDeg}
+      detectedCorners: [], // {x, y, angleDeg, isSharp}
+      sharpnessScore: 0,   // 0.0 to 1.0
       lastCornerCount: 0
     };
 
@@ -664,24 +679,28 @@
       gesture.totalLength = 0;
       gesture.lastTickLength = 0;
       gesture.detectedCorners = [];
+      gesture.sharpnessScore = 0;
       gesture.lastCornerCount = 0;
 
       metricsPanel.classList.add('drawing');
       metricsPanel.classList.remove('sharp-crystalline', 'fluid-resonant');
       valState.textContent = 'Carving Weave...';
       valState.style.color = '#38bdf8';
-      valApex.innerHTML = '0 (Smooth)';
-      valApex.style.color = '#c084fc';
+      valSharpness.textContent = '0% (0 turns)';
+      meterSharpness.style.width = '0%';
       sound.playStrokeTick(0.2);
     }
 
-    // --- ACUTE CORNER CALCULATION LOOP ---
-    // Resample stroke into equidistant segments (12px), then compute angular delta
-    // between consecutive stroke vectors. Each turn exceeding 60° increments acuteCorners.
-    function calculateAcuteCorners(points) {
-      if (!points || points.length < 3) return { count: 0, corners: [] };
+    // --- CORNER SHARPNESS VECTOR ANALYSIS (>65° DEFLECTION) ---
+    // Resample stroke into equidistant 14px vector segments.
+    // Iterates through consecutive vector segments to measure acute deflection angles (>65°),
+    // calculating a normalized dynamic sharpness score (0.0 to 1.0).
+    function analyzeStrokeSharpness(points) {
+      if (!points || points.length < 3) {
+        return { count: 0, sharpness: 0, corners: [] };
+      }
 
-      const stepDist = 12;
+      const stepDist = 14;
       const resampled = [{ x: points[0].x, y: points[0].y }];
       let accDist = 0;
 
@@ -704,11 +723,14 @@
         resampled.push({ x: points[points.length - 1].x, y: points[points.length - 1].y });
       }
 
-      if (resampled.length < 3) return { count: 0, corners: [] };
+      if (resampled.length < 3) {
+        return { count: 0, sharpness: 0, corners: [] };
+      }
 
       const corners = [];
-      let acuteCorners = 0;
-      const thresholdAngle = 60 * (Math.PI / 180); // 60 degrees in radians
+      let sharpTurns = 0;
+      let totalDeflectionWeight = 0;
+      const thresholdAngle = 65 * (Math.PI / 180); // 65 degrees threshold in radians
       let lastCornerIdx = -999;
 
       for (let i = 1; i < resampled.length - 1; i++) {
@@ -723,21 +745,31 @@
 
         // Dot product between incoming tangent and outgoing tangent
         const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
-        const angularDelta = Math.acos(dot); // Heading delta in radians
+        const deflectionAngle = Math.acos(dot); // Heading deflection in radians
 
-        // Each turn exceeding 60° increments acuteCorners
-        if (angularDelta > thresholdAngle) {
-          // Prevent adjacent duplicate counts on consecutive sample points
+        // Acute deflection angle (>65°)
+        if (deflectionAngle > thresholdAngle) {
           if (i - lastCornerIdx >= 2) {
-            acuteCorners++;
+            sharpTurns++;
             lastCornerIdx = i;
-            const deg = Math.round(angularDelta * (180 / Math.PI));
-            corners.push({ x: resampled[i].x, y: resampled[i].y, angleDeg: deg });
+            const deg = Math.round(deflectionAngle * (180 / Math.PI));
+            // Accumulate extra weight for sharper hairpins
+            const excess = (deflectionAngle - thresholdAngle) / (Math.PI - thresholdAngle);
+            totalDeflectionWeight += (1 + excess);
+
+            corners.push({
+              x: resampled[i].x,
+              y: resampled[i].y,
+              angleDeg: deg,
+              weight: excess
+            });
           }
         }
       }
 
-      return { count: acuteCorners, corners };
+      // Compute normalized sharpness score: 0.0 (smooth curves) to 1.0 (zigzags/stars)
+      const sharpness = Math.min(1.0, Math.max(0.0, (sharpTurns * 0.32) + (totalDeflectionWeight * 0.12)));
+      return { count: sharpTurns, sharpness, corners };
     }
 
     function addGesturePoint(x, y) {
@@ -757,37 +789,41 @@
           gesture.lastTickLength = gesture.totalLength;
         }
 
-        spawnGestureSpark(x, y);
-
-        // Real-time Acute Corner detection
+        // Live Sharpness Analysis
         if (gesture.points.length >= 4) {
-          const analysis = calculateAcuteCorners(gesture.points);
+          const analysis = analyzeStrokeSharpness(gesture.points);
           gesture.detectedCorners = analysis.corners;
-          const cornersCount = analysis.count;
+          gesture.sharpnessScore = analysis.sharpness;
+          const sharpCount = analysis.count;
 
-          // If a new acute corner bend formed, trigger crisp snap and spark burst
-          if (cornersCount > gesture.lastCornerCount) {
+          // If a new sharp deflection (>65°) is carved, trigger spark snap
+          if (sharpCount > gesture.lastCornerCount) {
             const newest = analysis.corners[analysis.corners.length - 1];
-            spawnAcuteCornerSparks(newest.x, newest.y);
+            spawnJaggedCrystallineSparks(newest.x, newest.y, newest.angleDeg);
             sound.playCornerSnap();
-            gesture.lastCornerCount = cornersCount;
+            gesture.lastCornerCount = sharpCount;
           }
 
-          if (cornersCount >= 2) {
+          // Visual and HUD branch according to sharpness
+          const sharpPercent = Math.round(analysis.sharpness * 100);
+          valSharpness.textContent = `${sharpPercent}% (${sharpCount} acute)`;
+          meterSharpness.style.width = `${sharpPercent}%`;
+
+          if (analysis.sharpness >= 0.35 || sharpCount >= 2) {
             metricsPanel.classList.add('sharp-crystalline');
             metricsPanel.classList.remove('fluid-resonant');
-            valApex.innerHTML = `✦ ${cornersCount} (Splinter &times;${cornersCount * 2} Shards)`;
-            valApex.style.color = '#38bdf8';
-            valState.textContent = 'Sharp Splintering';
-            valState.style.color = '#67e8f9';
+            valState.textContent = 'Fracture Spikes [High Sharpness]';
+            valState.style.color = '#38bdf8';
+            spawnJaggedCrystallineSparks(x, y, 90, 1);
           } else {
             metricsPanel.classList.add('fluid-resonant');
             metricsPanel.classList.remove('sharp-crystalline');
-            valApex.innerHTML = `○ ${cornersCount} (Smooth Radial)`;
-            valApex.style.color = '#c084fc';
-            valState.textContent = 'Smooth Aerodynamic';
+            valState.textContent = 'Surface Tension [Low Sharpness]';
             valState.style.color = '#c084fc';
+            spawnGestureSpark(x, y);
           }
+        } else {
+          spawnGestureSpark(x, y);
         }
       }
     }
@@ -809,30 +845,28 @@
         return;
       }
 
-      // Finalized acute corner detection
-      const analysis = calculateAcuteCorners(gesture.points);
-      const acuteCorners = analysis.count;
+      // Finalized stroke sharpness evaluation
+      const analysis = analyzeStrokeSharpness(gesture.points);
+      const sharpness = analysis.sharpness;
+      const sharpCount = analysis.count;
       gesture.detectedCorners = analysis.corners;
+      gesture.sharpnessScore = sharpness;
 
-      // Projectile baseline parameters
-      const orbRadius = Math.min(56, Math.max(12, 12 + (length / 850) * 40));
-      const orbVelocity = Math.min(22.0, Math.max(5.5, 5.5 + (speed / 1200) * 15));
+      // Base projectile parameters
+      const orbRadius = Math.min(54, Math.max(12, 12 + (length / 850) * 38));
+      const baseVelocity = Math.min(22.0, Math.max(6.0, 6.0 + (speed / 1200) * 14));
 
-      castSpell(orbRadius, orbVelocity, length, speed, acuteCorners, analysis.corners);
+      castSpell(orbRadius, baseVelocity, length, speed, sharpness, sharpCount, analysis.corners);
 
-      // Trigger flare effects on detected corners
+      // Trigger spark trail flares on sharp drawing nodes
       for (const corner of analysis.corners) {
-        spawnAcuteCornerSparks(corner.x, corner.y);
+        spawnJaggedCrystallineSparks(corner.x, corner.y, corner.angleDeg, 5);
       }
 
-      if (acuteCorners >= 2) {
-        valState.textContent = `Sharp Splinter [${acuteCorners} Corners]`;
-        valState.style.color = '#38bdf8';
-        statusToast.textContent = `✦ Sharp Splintering (${acuteCorners} Corners >60°) — Fractures into ${acuteCorners * 2} ricocheting kinetic shards on impact!`;
+      if (sharpness >= 0.35 || sharpCount >= 2) {
+        statusToast.textContent = `✦ Fracture Spikes (Sharpness: ${Math.round(sharpness * 100)}%, ${sharpCount} acute >65°) — Piercing velocity + razor shrapnel shards!`;
       } else {
-        valState.textContent = `Smooth Aerodynamic [${acuteCorners} Corners]`;
-        valState.style.color = '#c084fc';
-        statusToast.textContent = `○ Smooth Aerodynamic (${acuteCorners} Corners) — High aerodynamic velocity & continuous radial burst damage on hit!`;
+        statusToast.textContent = `○ Cohesive Surface Tension (Sharpness: ${Math.round(sharpness * 100)}%) — Magnetic homing pull + lingering damage ring!`;
       }
 
       setTimeout(() => {
@@ -841,53 +875,58 @@
       }, 450);
     }
 
-    // --- SPELL ARRAYS & ACTIVE ENTITIES ---
+    // --- SPELL ENTITIES & ARRAYS ---
     const activeSpells = [];
     const activeRicochetShards = [];
-    const activeRadialBursts = [];
+    const activeLingeringRings = [];
     const particles = [];
     const acuteCornerFlares = [];
     const damagePopups = [];
 
-    function castSpell(radius, velocity, strokeLength, drawingSpeed, acuteCorners, cornerPoints) {
+    function castSpell(radius, baseVelocity, strokeLength, drawingSpeed, sharpness, sharpCount, corners) {
       player.castAnim = 1.0;
 
       const dx = mousePos.worldX - player.x;
       const dy = mousePos.worldY - player.y;
       const angle = Math.atan2(dy, dx);
 
-      const isSharp = (acuteCorners >= 2);
+      const isHighSharpness = (sharpness >= 0.35 || sharpCount >= 2);
 
-      // Smooth strokes (acuteCorners < 2) maintain standard aerodynamic velocity
-      // Sharp strokes retain standard kinetic trajectory with faceted physics
-      const actualVelocity = !isSharp ? velocity * 1.15 : velocity;
+      // Behavioral Branch:
+      // High Sharpness (Fracture Spikes): Increased piercing velocity & pierce through multiple foes
+      // Low Sharpness (Surface Tension): Moderate speed with magnetic homing pull & lingering ring
+      const projectileSpeed = isHighSharpness 
+        ? baseVelocity * (1.25 + sharpness * 0.45) 
+        : baseVelocity * 0.95;
 
       const spell = {
         x: player.x + Math.cos(angle) * (player.r + radius * 0.4),
         y: player.y + Math.sin(angle) * (player.r + radius * 0.4),
-        vx: Math.cos(angle) * actualVelocity,
-        vy: Math.sin(angle) * actualVelocity,
+        vx: Math.cos(angle) * projectileSpeed,
+        vy: Math.sin(angle) * projectileSpeed,
         r: radius,
-        speed: actualVelocity,
-        acuteCorners: acuteCorners, // Stat incremented by turns exceeding 60°
-        isSharp: isSharp,
+        speed: projectileSpeed,
+        sharpness: sharpness,
+        sharpCount: sharpCount,
+        isHighSharpness: isHighSharpness,
+        pierceCount: isHighSharpness ? Math.max(1, Math.min(3, Math.floor(1 + sharpness * 2.5))) : 0,
         life: 0,
-        maxLife: isSharp ? 220 : 190,
+        maxLife: isHighSharpness ? 200 : 260,
         trailTimer: 0,
         pulsePhase: Math.random() * Math.PI,
         rotation: angle,
-        rotSpeed: isSharp ? 0.09 : 0.025,
+        rotSpeed: isHighSharpness ? 0.12 : 0.03,
         hitTargets: new Set()
       };
 
       activeSpells.push(spell);
-      sound.playCastSound(radius, actualVelocity, isSharp);
+      sound.playCastSound(radius, projectileSpeed, isHighSharpness);
 
       // Cast burst particles
-      const pColor = isSharp ? '#38bdf8' : '#c084fc';
-      for (let i = 0; i < 20; i++) {
-        const spread = angle + (Math.random() - 0.5) * 1.2;
-        const pSpeed = Math.random() * 4 + 2;
+      const pColor = isHighSharpness ? '#38bdf8' : '#c084fc';
+      for (let i = 0; i < 22; i++) {
+        const spread = angle + (Math.random() - 0.5) * 1.3;
+        const pSpeed = Math.random() * 4.5 + 2;
         particles.push({
           x: spell.x,
           y: spell.y,
@@ -895,48 +934,48 @@
           vy: Math.sin(spread) * pSpeed + player.vy * 0.2,
           r: Math.random() * 3 + 2,
           color: pColor,
-          isCrystal: isSharp,
+          isCrystal: isHighSharpness,
           rot: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.2,
+          rotSpeed: (Math.random() - 0.5) * 0.25,
           life: 1.0,
           decay: 0.04 + Math.random() * 0.04
         });
       }
     }
 
-    // Fractures into acuteCorners * 2 ricocheting crystal shards upon impact
-    function spawnRicochetingShards(originX, originY, baseRadius, inVx, inVy, shardCount) {
-      sound.playSplinterBurst();
+    // High Sharpness: Bursts into razor shrapnel shards on impact
+    function spawnRazorShrapnel(originX, originY, baseRadius, inVx, inVy, sharpness, sharpCount) {
+      sound.playFractureBurst();
 
+      const shardCount = Math.max(6, Math.min(22, Math.round(6 + sharpness * 12 + sharpCount * 2)));
       const baseAngle = Math.atan2(-inVy, -inVx);
-      const angleStep = (Math.PI * 1.8) / Math.max(1, shardCount);
+      const angleStep = (Math.PI * 1.85) / shardCount;
 
       for (let i = 0; i < shardCount; i++) {
-        // Fan out ricochet scatter vectors
-        const scatterAngle = baseAngle - (Math.PI * 0.9) + (i + 0.5) * angleStep + (Math.random() - 0.5) * 0.35;
-        const shardSpeed = 7.5 + Math.random() * 6.0;
+        const scatterAngle = baseAngle - (Math.PI * 0.92) + (i + 0.5) * angleStep + (Math.random() - 0.5) * 0.3;
+        const shardSpeed = 8.5 + Math.random() * 6.5;
 
         activeRicochetShards.push({
           x: originX,
           y: originY,
           vx: Math.cos(scatterAngle) * shardSpeed,
           vy: Math.sin(scatterAngle) * shardSpeed,
-          r: 5.5,
+          r: 5.0,
           speed: shardSpeed,
           life: 0,
-          maxLife: 150,
+          maxLife: 140,
           bounces: 0,
-          maxBounces: 3, // Deflects off terrain
+          maxBounces: 3, // Deflects razor sharp off terrain
           trailTimer: 0,
-          damage: 14 + baseRadius * 0.38,
+          damage: 15 + baseRadius * 0.42 + sharpness * 12,
           hitTargets: new Set()
         });
       }
 
-      // Shard splinter flash
-      for (let j = 0; j < 18; j++) {
+      // Shrapnel burst flash
+      for (let j = 0; j < 20; j++) {
         const a = Math.random() * Math.PI * 2;
-        const s = Math.random() * 6 + 2;
+        const s = Math.random() * 6.5 + 2.5;
         particles.push({
           x: originX,
           y: originY,
@@ -946,33 +985,33 @@
           color: Math.random() > 0.4 ? '#67e8f9' : '#e0f2fe',
           isCrystal: true,
           rot: Math.random() * Math.PI,
-          rotSpeed: 0.3,
+          rotSpeed: 0.35,
           life: 1.0,
           decay: 0.04
         });
       }
     }
 
-    // Smooth strokes: Continuous radial burst damage on hit
-    function triggerContinuousRadialBurst(originX, originY, radius, baseDamage) {
-      sound.playRadialBurstWave();
+    // Low Sharpness: Lingering elemental damage ring on impact
+    function spawnLingeringDamageRing(originX, originY, radius, baseDamage) {
+      sound.playLingeringPulse();
 
-      activeRadialBursts.push({
+      activeLingeringRings.push({
         x: originX,
         y: originY,
-        maxR: radius * 2.5,
-        currentR: 8,
-        pulseSpeed: (radius * 2.5 - 8) / 48,
+        maxR: radius * 2.4,
+        currentR: radius * 0.8,
         life: 0,
-        maxLife: 48,
-        damagePerTick: 12 + baseDamage * 0.22,
+        maxLife: 190, // Lingers for ~3 seconds
+        damagePerTick: 10 + baseDamage * 0.22,
+        pulsePhase: 0,
         hitDummies: new Set()
       });
 
-      // Ground shock flare
-      for (let i = 0; i < 22; i++) {
+      // Ground elemental vapor
+      for (let i = 0; i < 24; i++) {
         const a = Math.random() * Math.PI * 2;
-        const s = Math.random() * 4.5 + 1.5;
+        const s = Math.random() * 3.5 + 1.2;
         particles.push({
           x: originX,
           y: originY,
@@ -981,36 +1020,36 @@
           r: Math.random() * 3 + 2,
           color: Math.random() > 0.5 ? '#c084fc' : '#e879f9',
           life: 1.0,
-          decay: 0.035
+          decay: 0.025
         });
       }
     }
 
-    // Acute corner spark visual cue
-    function spawnAcuteCornerSparks(screenX, screenY) {
+    // Visual Feedback: Jagged crystalline spark trails for sharp nodes
+    function spawnJaggedCrystallineSparks(screenX, screenY, angleDeg = 90, burstCount = 3) {
       acuteCornerFlares.push({
         x: screenX,
         y: screenY,
         life: 1.0,
-        decay: 0.026,
+        decay: 0.028,
         size: 26,
         pulse: 0
       });
 
-      for (let i = 0; i < 10; i++) {
-        const angle = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-        const dist = Math.random() * 24 + 8;
+      for (let i = 0; i < burstCount * 2; i++) {
+        const a = (i / (burstCount * 2)) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+        const dist = Math.random() * 18 + 6;
         particles.push({
           isScreenSpace: true,
-          x: screenX + Math.cos(angle) * dist,
-          y: screenY + Math.sin(angle) * dist,
-          vx: Math.cos(angle) * 2.0,
-          vy: Math.sin(angle) * 2.0,
-          r: Math.random() * 3.5 + 2,
-          color: Math.random() > 0.4 ? '#67e8f9' : '#e0f2fe',
+          x: screenX + Math.cos(a) * dist,
+          y: screenY + Math.sin(a) * dist,
+          vx: Math.cos(a) * 2.5,
+          vy: Math.sin(a) * 2.5,
+          r: Math.random() * 3.8 + 2.2,
+          color: Math.random() > 0.3 ? '#67e8f9' : '#ffffff',
           isCrystal: true,
-          rot: angle,
-          rotSpeed: 0.2,
+          rot: a,
+          rotSpeed: 0.25,
           life: 1.0,
           decay: 0.045
         });
@@ -1022,32 +1061,32 @@
         isScreenSpace: true,
         x: screenX + (Math.random() - 0.5) * 8,
         y: screenY + (Math.random() - 0.5) * 8,
-        vx: (Math.random() - 0.5) * 2,
-        vy: (Math.random() - 0.5) * 2,
+        vx: (Math.random() - 0.5) * 1.8,
+        vy: (Math.random() - 0.5) * 1.8,
         r: Math.random() * 2.8 + 1.2,
-        color: Math.random() > 0.4 ? '#38bdf8' : '#c084fc',
+        color: '#c084fc',
         life: 1.0,
         decay: 0.05 + Math.random() * 0.05
       });
     }
 
-    function createSpellExplosion(x, y, radius, isSharp) {
+    function createSpellExplosion(x, y, radius, isHighSharpness) {
       sound.playHitSound(radius > 26);
       const count = Math.floor(18 + radius * 0.65);
 
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const force = Math.random() * (radius * 0.26) + 1.5;
+        const force = Math.random() * (radius * 0.26) + 1.8;
         particles.push({
           x: x,
           y: y,
           vx: Math.cos(angle) * force,
           vy: Math.sin(angle) * force,
           r: Math.random() * (radius * 0.14) + 1.5,
-          color: isSharp
+          color: isHighSharpness
             ? (Math.random() > 0.5 ? '#67e8f9' : '#ffffff')
             : (Math.random() > 0.5 ? '#c084fc' : '#e879f9'),
-          isCrystal: isSharp,
+          isCrystal: isHighSharpness,
           rot: Math.random() * Math.PI * 2,
           rotSpeed: (Math.random() - 0.5) * 0.3,
           life: 1.0,
@@ -1060,8 +1099,8 @@
         y: y,
         isRing: true,
         r: 6,
-        maxR: radius * 2.0,
-        color: isSharp ? 'rgba(56, 189, 248, 0.8)' : 'rgba(192, 132, 252, 0.8)',
+        maxR: radius * 2.1,
+        color: isHighSharpness ? 'rgba(56, 189, 248, 0.85)' : 'rgba(192, 132, 252, 0.85)',
         life: 1.0,
         decay: 0.045
       });
@@ -1139,26 +1178,54 @@
       for (let i = activeSpells.length - 1; i >= 0; i--) {
         const spell = activeSpells[i];
 
+        // Low Sharpness Behavior: Cohesive Magnetic Homing Pull
+        if (!spell.isHighSharpness) {
+          let closestDummy = null;
+          let closestDist = 380; // magnetic homing radius
+          for (const dummy of trainingDummies) {
+            const d = Math.hypot(dummy.x - spell.x, dummy.y - spell.y);
+            if (d < closestDist) {
+              closestDist = d;
+              closestDummy = dummy;
+            }
+          }
+
+          if (closestDummy) {
+            const hAngle = Math.atan2(closestDummy.y - spell.y, closestDummy.x - spell.x);
+            const currentSpeed = Math.hypot(spell.vx, spell.vy);
+            const targetVx = Math.cos(hAngle) * currentSpeed;
+            const targetVy = Math.sin(hAngle) * currentSpeed;
+
+            // Gentle magnetic steering
+            spell.vx += (targetVx - spell.vx) * 0.055;
+            spell.vy += (targetVy - spell.vy) * 0.055;
+
+            if (spell.life % 16 === 0) {
+              sound.playMagneticHurl();
+            }
+          }
+        }
+
         spell.x += spell.vx;
         spell.y += spell.vy;
         spell.life++;
         spell.pulsePhase += 0.15;
         spell.rotation += spell.rotSpeed;
 
-        // Particle Trail: faceted jagged shards vs smooth stream
+        // Particle Trail: Jagged crystalline sparks vs smooth mana stream
         spell.trailTimer++;
         if (spell.trailTimer % 2 === 0) {
-          if (spell.isSharp) {
+          if (spell.isHighSharpness) {
             particles.push({
               x: spell.x + (Math.random() - 0.5) * spell.r * 0.6,
               y: spell.y + (Math.random() - 0.5) * spell.r * 0.6,
-              vx: -spell.vx * 0.12 + (Math.random() - 0.5) * 1.6,
-              vy: -spell.vy * 0.12 + (Math.random() - 0.5) * 1.6,
+              vx: -spell.vx * 0.14 + (Math.random() - 0.5) * 1.8,
+              vy: -spell.vy * 0.14 + (Math.random() - 0.5) * 1.8,
               r: Math.max(3, spell.r * 0.25),
               color: Math.random() > 0.4 ? '#a5f3fc' : '#ffffff',
               isCrystal: true,
               rot: Math.random() * Math.PI,
-              rotSpeed: 0.25,
+              rotSpeed: 0.3,
               life: 0.8,
               decay: 0.05
             });
@@ -1176,59 +1243,71 @@
           }
         }
 
-        let impactOccurred = false;
+        let terminateSpell = false;
 
         // Boundary collision
         if (spell.x < spell.r || spell.x > WORLD_SIZE - spell.r ||
             spell.y < spell.r || spell.y > WORLD_SIZE - spell.r) {
-          impactOccurred = true;
+          terminateSpell = true;
         }
 
         // Obstacles collision (terrain / monoliths / rocks)
-        if (!impactOccurred) {
+        if (!terminateSpell) {
           for (const obs of obstacles) {
             const d = Math.hypot(spell.x - obs.x, spell.y - obs.y);
             if (d < spell.r + obs.r) {
-              impactOccurred = true;
+              terminateSpell = true;
               break;
             }
           }
         }
 
         // Target dummy collision
-        if (!impactOccurred) {
+        if (!terminateSpell) {
           for (const dummy of trainingDummies) {
             const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
             if (d < spell.r + dummy.r) {
-              impactOccurred = true;
-              dummy.hitFlash = 1.0;
-              const primaryDmg = spell.r * 1.6 + spell.speed * 2.2;
-              spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, primaryDmg, true, spell.isSharp ? '✦ IMPACT' : '○ STRIKE');
-              break;
+              if (!spell.hitTargets.has(dummy.id)) {
+                spell.hitTargets.add(dummy.id);
+                dummy.hitFlash = 1.0;
+
+                const primaryDmg = spell.r * 1.7 + spell.speed * 2.2;
+                spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, primaryDmg, true, 
+                  spell.isHighSharpness ? '✦ PIERCE' : '○ RESONANCE');
+
+                // High Sharpness piercing mechanic:
+                if (spell.isHighSharpness && spell.pierceCount > 0) {
+                  spell.pierceCount--;
+                  // Spawn partial splinter spray upon piercing
+                  spawnRazorShrapnel(spell.x, spell.y, spell.r * 0.6, spell.vx * 0.5, spell.vy * 0.5, spell.sharpness, 1);
+                } else {
+                  terminateSpell = true;
+                }
+                break;
+              }
             }
           }
         }
 
-        // Spell impact detonation & branching mechanics
-        if (impactOccurred || spell.life >= spell.maxLife) {
-          createSpellExplosion(spell.x, spell.y, spell.r, spell.isSharp);
+        // Spell impact detonation & behavioral branches
+        if (terminateSpell || spell.life >= spell.maxLife) {
+          createSpellExplosion(spell.x, spell.y, spell.r, spell.isHighSharpness);
 
-          if (spell.isSharp) {
-            // Sharp / Zigzag strokes (acuteCorners >= 2):
-            // Fractures into acuteCorners * 2 ricocheting crystal shards that deflect off terrain
-            const shardCount = spell.acuteCorners * 2;
-            spawnRicochetingShards(spell.x, spell.y, spell.r, spell.vx, spell.vy, shardCount);
+          if (spell.isHighSharpness) {
+            // High Sharpness (Zigzags/Stars):
+            // Bursts into razor shrapnel shards on impact that ricochet off terrain!
+            spawnRazorShrapnel(spell.x, spell.y, spell.r, spell.vx, spell.vy, spell.sharpness, spell.sharpCount);
           } else {
-            // Smooth strokes (acuteCorners < 2):
-            // Continuous radial burst damage on hit
-            triggerContinuousRadialBurst(spell.x, spell.y, spell.r, spell.r * 1.5 + spell.speed * 2.0);
+            // Low Sharpness (Smooth Curves/Circles):
+            // Spawns lingering elemental damage ring!
+            spawnLingeringDamageRing(spell.x, spell.y, spell.r, spell.r * 1.6 + spell.speed * 1.8);
           }
 
           activeSpells.splice(i, 1);
         }
       }
 
-      // 4. Ricocheting Shards Physics & Terrain Deflection
+      // 4. Razor Shrapnel Physics & Terrain Ricochet
       for (let i = activeRicochetShards.length - 1; i >= 0; i--) {
         const shard = activeRicochetShards[i];
         shard.x += shard.vx;
@@ -1246,18 +1325,17 @@
             color: '#a5f3fc',
             isCrystal: true,
             rot: Math.atan2(shard.vy, shard.vx),
-            rotSpeed: 0.2,
+            rotSpeed: 0.25,
             life: 0.6,
             decay: 0.07
           });
         }
 
-        // Ricochet / Deflect against terrain & obstacles
+        // Deflect razor shards off terrain & obstacles
         let bounced = false;
         for (const obs of obstacles) {
           const d = Math.hypot(shard.x - obs.x, shard.y - obs.y);
           if (d < shard.r + obs.r) {
-            // Calculate normal & reflect velocity: v' = v - 2(v·n)n
             const nx = (shard.x - obs.x) / Math.max(0.1, d);
             const ny = (shard.y - obs.y) / Math.max(0.1, d);
             const dot = shard.vx * nx + shard.vy * ny;
@@ -1293,16 +1371,16 @@
           }
         }
 
-        // Strike nearby targets for secondary kinetic damage
+        // Slash target dummies with secondary razor damage
         for (const dummy of trainingDummies) {
           const d = Math.hypot(shard.x - dummy.x, shard.y - dummy.y);
           if (d < shard.r + dummy.r) {
             if (!shard.hitTargets.has(dummy.id)) {
               shard.hitTargets.add(dummy.id);
               dummy.hitFlash = 0.85;
-              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 16, dummy.y - dummy.r - 8, shard.damage, false, '✦ KINETIC');
+              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 16, dummy.y - dummy.r - 8, shard.damage, false, '✦ RAZOR');
               sound.playRicochetSound();
-              shard.bounces = shard.maxBounces; // dissipate upon striking target
+              shard.bounces = shard.maxBounces;
               break;
             }
           }
@@ -1329,26 +1407,27 @@
         }
       }
 
-      // 5. Continuous Radial Burst Field Update
-      for (let i = activeRadialBursts.length - 1; i >= 0; i--) {
-        const burst = activeRadialBursts[i];
-        burst.life++;
-        burst.currentR += burst.pulseSpeed;
+      // 5. Lingering Elemental Damage Rings Update
+      for (let i = activeLingeringRings.length - 1; i >= 0; i--) {
+        const ring = activeLingeringRings[i];
+        ring.life++;
+        ring.pulsePhase += 0.08;
+        ring.currentR += (ring.maxR - ring.currentR) * 0.04;
 
-        // Periodic continuous pulse tick damage to all targets in expanding radial zone
-        if (burst.life % 9 === 0) {
-          sound.playRadialBurstWave();
+        // Periodic damage tick to entities standing inside the lingering ring
+        if (ring.life % 14 === 0) {
+          sound.playLingeringPulse();
           for (const dummy of trainingDummies) {
-            const d = Math.hypot(dummy.x - burst.x, dummy.y - burst.y);
-            if (d <= burst.currentR + dummy.r) {
-              dummy.hitFlash = 0.5;
-              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 14, dummy.y - dummy.r - 8, burst.damagePerTick, false, '○ RADIAL');
+            const d = Math.hypot(dummy.x - ring.x, dummy.y - ring.y);
+            if (d <= ring.currentR + dummy.r) {
+              dummy.hitFlash = 0.45;
+              spawnDamagePopup(dummy.x + (Math.random() - 0.5) * 14, dummy.y - dummy.r - 8, ring.damagePerTick, false, '○ VORTEX');
             }
           }
         }
 
-        if (burst.life >= burst.maxLife) {
-          activeRadialBursts.splice(i, 1);
+        if (ring.life >= ring.maxLife) {
+          activeLingeringRings.splice(i, 1);
         }
       }
 
@@ -1414,7 +1493,7 @@
       ctx.translate(cx, cy);
 
       renderTerrain();
-      renderRadialBursts();
+      renderLingeringRings();
       renderObstacles();
       renderTrainingDummies();
       renderSpells();
@@ -1473,22 +1552,26 @@
       ctx.restore();
     }
 
-    function renderRadialBursts() {
-      for (const b of activeRadialBursts) {
+    function renderLingeringRings() {
+      for (const b of activeLingeringRings) {
         ctx.save();
         const progress = b.life / b.maxLife;
         const alpha = Math.max(0, 1 - progress);
 
-        ctx.strokeStyle = `rgba(192, 132, 252, ${alpha * 0.8})`;
+        // Ground rune ring
+        ctx.strokeStyle = `rgba(192, 132, 252, ${alpha * 0.85})`;
         ctx.lineWidth = 3.5;
+        ctx.shadowColor = '#c084fc';
+        ctx.shadowBlur = 14;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.currentR, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(232, 121, 249, ${alpha * 0.45})`;
+        // Inner harmonic resonance wave
+        ctx.strokeStyle = `rgba(232, 121, 249, ${alpha * 0.5})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(b.x, b.y, Math.max(2, b.currentR - 10), 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, Math.max(2, b.currentR * (0.6 + 0.3 * Math.sin(b.pulsePhase))), 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.restore();
@@ -1635,52 +1718,52 @@
         const pulseScale = 1.0 + Math.sin(spell.pulsePhase) * 0.1;
         const currentR = spell.r * pulseScale;
 
-        if (spell.isSharp) {
-          // Sharp / Zigzag Strokes (acuteCorners >= 2):
-          // Jagged, faceted rendering with chiseled angular polygons and crystalline spines
+        if (spell.isHighSharpness) {
+          // High Sharpness (Fracture Spikes):
+          // Chiseled needle lance with razor spines & crystalline facets
           ctx.shadowColor = '#38bdf8';
           ctx.shadowBlur = 18;
 
-          // Main faceted shard body
+          // Faceted body
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#0284c7';
           ctx.lineWidth = 2.5;
 
           ctx.beginPath();
-          ctx.moveTo(currentR * 1.7, 0); // sharp needle tip
-          ctx.lineTo(currentR * 0.4, -currentR * 0.65);
-          ctx.lineTo(-currentR * 0.3, -currentR * 0.85); // jagged upper barb
+          ctx.moveTo(currentR * 1.85, 0); // elongated piercing tip
+          ctx.lineTo(currentR * 0.45, -currentR * 0.65);
+          ctx.lineTo(-currentR * 0.25, -currentR * 0.95); // razor lateral barb
           ctx.lineTo(-currentR * 0.15, -currentR * 0.45);
-          ctx.lineTo(-currentR * 1.25, 0); // chiseled tail
+          ctx.lineTo(-currentR * 1.35, 0); // back fin
           ctx.lineTo(-currentR * 0.15, currentR * 0.45);
-          ctx.lineTo(-currentR * 0.3, currentR * 0.85); // jagged lower barb
-          ctx.lineTo(currentR * 0.4, currentR * 0.65);
+          ctx.lineTo(-currentR * 0.25, currentR * 0.95); // razor lateral barb
+          ctx.lineTo(currentR * 0.45, currentR * 0.65);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Prismatic facet lines
+          // Prismatic facet split
           ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
           ctx.beginPath();
-          ctx.moveTo(currentR * 1.7, 0);
-          ctx.lineTo(-currentR * 0.4, -currentR * 0.35);
-          ctx.lineTo(-currentR * 1.25, 0);
-          ctx.lineTo(-currentR * 0.4, currentR * 0.35);
+          ctx.moveTo(currentR * 1.85, 0);
+          ctx.lineTo(-currentR * 0.35, -currentR * 0.35);
+          ctx.lineTo(-currentR * 1.35, 0);
+          ctx.lineTo(-currentR * 0.35, currentR * 0.35);
           ctx.closePath();
           ctx.fill();
 
           ctx.strokeStyle = '#67e8f9';
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(currentR * 1.7, 0);
-          ctx.lineTo(-currentR * 1.25, 0);
+          ctx.moveTo(currentR * 1.85, 0);
+          ctx.lineTo(-currentR * 1.35, 0);
           ctx.stroke();
 
-          // Orbiting jagged crystal shards
+          // Orbiting sharp crystal needles
           for (let s = 0; s < 3; s++) {
-            const sang = spell.life * 0.12 + (s * Math.PI * 2 / 3);
-            const sx = Math.cos(sang) * (currentR * 1.2);
-            const sy = Math.sin(sang) * (currentR * 1.2);
+            const sang = spell.life * 0.14 + (s * Math.PI * 2 / 3);
+            const sx = Math.cos(sang) * (currentR * 1.25);
+            const sy = Math.sin(sang) * (currentR * 1.25);
 
             ctx.save();
             ctx.translate(sx, sy);
@@ -1689,9 +1772,9 @@
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(0, -6);
+            ctx.moveTo(0, -7);
             ctx.lineTo(4, 0);
-            ctx.lineTo(0, 6);
+            ctx.lineTo(0, 7);
             ctx.lineTo(-4, 0);
             ctx.closePath();
             ctx.fill();
@@ -1699,8 +1782,8 @@
             ctx.restore();
           }
         } else {
-          // Smooth Strokes (acuteCorners < 2):
-          // Aerodynamic smooth orb with concentric flowing energy rings
+          // Low Sharpness (Cohesive Surface Tension):
+          // Smooth radiant droplet / orb with magnetic orbital streamlines
           ctx.shadowColor = '#c084fc';
           ctx.shadowBlur = 18;
 
@@ -1715,16 +1798,16 @@
           ctx.arc(0, 0, currentR, 0, Math.PI * 2);
           ctx.fill();
 
-          // Smooth aerodynamic slipstream rings
+          // Cohesive magnetic slipstream rings
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.ellipse(0, 0, currentR * 0.8, currentR * 0.4, spell.pulsePhase, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, currentR * 0.85, currentR * 0.45, spell.pulsePhase, 0, Math.PI * 2);
           ctx.stroke();
 
           ctx.strokeStyle = 'rgba(192, 132, 252, 0.6)';
           ctx.beginPath();
-          ctx.ellipse(0, 0, currentR * 1.25, currentR * 0.6, -spell.pulsePhase * 0.8, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, currentR * 1.3, currentR * 0.6, -spell.pulsePhase * 0.85, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -1738,13 +1821,13 @@
         ctx.translate(sp.x, sp.y);
         ctx.rotate(Math.atan2(sp.vy, sp.vx));
 
-        // Faceted diamond kinetic shard
+        // Faceted razor shrapnel needle
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = '#38bdf8';
         ctx.shadowBlur = 10;
 
         ctx.beginPath();
-        ctx.moveTo(10, 0);
+        ctx.moveTo(11, 0);
         ctx.lineTo(-6, -4);
         ctx.lineTo(-2, 0);
         ctx.lineTo(-6, 4);
@@ -1806,53 +1889,114 @@
       }
     }
 
+    // --- VISUAL FEEDBACK: JAGGED CRYSTALLINE SPARK TRAILS VS SMOOTH MANA RIBBONS ---
     function renderGestureOverlay() {
       if (gesture.points.length < 2) return;
 
       ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      const isHighSharpness = (gesture.sharpnessScore >= 0.35 || gesture.detectedCorners.length >= 2);
 
-      // Outer glow
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-      ctx.lineWidth = 14;
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 16;
-      ctx.beginPath();
-      ctx.moveTo(gesture.points[0].x, gesture.points[0].y);
-      for (let i = 1; i < gesture.points.length; i++) {
-        ctx.lineTo(gesture.points[i].x, gesture.points[i].y);
-      }
-      ctx.stroke();
-
-      // Middle ribbon
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 6;
-      ctx.shadowBlur = 0;
-      ctx.stroke();
-
-      // Core white trace
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // Highlight detected acute corners along drawn line
-      for (const corner of gesture.detectedCorners) {
-        ctx.fillStyle = '#67e8f9';
+      if (isHighSharpness) {
+        // High Sharpness Visual Feedback:
+        // Render jagged crystalline spark trails along sharp drawing nodes instead of smooth mana ribbons
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 18;
+
+        // Faceted angular underlayer
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 14;
+        ctx.lineJoin = 'miter';
+        ctx.miterLimit = 4;
         ctx.beginPath();
-        ctx.arc(corner.x, corner.y, 5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(gesture.points[0].x, gesture.points[0].y);
+        for (let i = 1; i < gesture.points.length; i++) {
+          ctx.lineTo(gesture.points[i].x, gesture.points[i].y);
+        }
+        ctx.stroke();
+
+        // Jagged lightning / crystal splinter core
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Render jagged crystalline spurs at sharp nodes
+        for (const corner of gesture.detectedCorners) {
+          ctx.save();
+          ctx.translate(corner.x, corner.y);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+
+          // Diamond crystalline node spike
+          const kSize = 8 + corner.weight * 6;
+          ctx.beginPath();
+          ctx.moveTo(0, -kSize);
+          ctx.lineTo(kSize * 0.6, 0);
+          ctx.lineTo(0, kSize);
+          ctx.lineTo(-kSize * 0.6, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Lateral crystal barbs
+          ctx.strokeStyle = '#a5f3fc';
+          ctx.beginPath();
+          ctx.moveTo(-kSize, -kSize * 0.5);
+          ctx.lineTo(kSize, kSize * 0.5);
+          ctx.moveTo(-kSize, kSize * 0.5);
+          ctx.lineTo(kSize, -kSize * 0.5);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      } else {
+        // Low Sharpness Visual Feedback:
+        // Smooth cohesive mana ribbon with flowing gradients
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.35)';
+        ctx.lineWidth = 14;
+        ctx.shadowColor = '#c084fc';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.moveTo(gesture.points[0].x, gesture.points[0].y);
+        for (let i = 1; i < gesture.points.length; i++) {
+          ctx.lineTo(gesture.points[i].x, gesture.points[i].y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 6;
+        ctx.shadowBlur = 0;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Subtle soft nodes
+        for (const corner of gesture.detectedCorners) {
+          ctx.fillStyle = '#e879f9';
+          ctx.shadowColor = '#c084fc';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(corner.x, corner.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Lead cursor
+      // Cursor head
       const tip = gesture.points[gesture.points.length - 1];
-      ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 10;
+      ctx.fillStyle = isHighSharpness ? '#67e8f9' : '#c084fc';
+      ctx.shadowColor = isHighSharpness ? '#38bdf8' : '#c084fc';
+      ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2);
+      ctx.arc(tip.x, tip.y, 6.5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
