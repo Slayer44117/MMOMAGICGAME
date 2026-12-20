@@ -298,7 +298,7 @@
       }
     }
 
-    // High-speed Piercing Crystalline Shards
+    // High-speed Piercing Crystalline Shards (Radial Splinter on Impact)
     function spawnSplinterShards(hitPos, hitNormal, incidentVel, count, baseColor) {
       const geo = new THREE.ConeGeometry(0.12, 0.45, 4);
       geo.rotateX(Math.PI / 2);
@@ -457,9 +457,10 @@
       }
     });
 
-    // Stroke Trait Parser: Computes Turning Angles, Sharp Vertices (>65°), Smooth Arcs (<30°), and Angularity Index (Sharpness 0.0-1.0)
+    // Stroke Trait Parser with Corner-Driven Spell Mutation Specification:
+    // Calculates vertex angle deviations between consecutive segments and computes `sharpnessRatio` (< 75° acute angles).
     function parseStrokeTraits(pts) {
-      if (pts.length < 2) return { speed: 0, corners: 0, length: 0, sharpness: 0, sharpCount: 0, smoothCount: 0, inflectionPoints: [] };
+      if (pts.length < 2) return { speed: 0, length: 0, sharpnessRatio: 0, acuteCount: 0, inflectionPoints: [] };
       let length = 0;
       for (let i = 1; i < pts.length; i++) {
         length += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
@@ -467,7 +468,7 @@
       const durationMs = Math.max(16, pts[pts.length - 1].t - pts[0].t);
       const speed = length / durationMs;
 
-      // Resample / downsample stroke to uniform segment lengths for reliable turning angle analysis
+      // Resample stroke into simplified segments for turning angle analysis
       const simplified = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const prev = simplified[simplified.length - 1];
@@ -479,8 +480,9 @@
         simplified.push(pts[pts.length - 1]);
       }
 
-      let sharpCount = 0;
+      let acuteCount = 0;
       let smoothCount = 0;
+      let totalAcuteIntensity = 0;
       const inflectionPoints = [];
 
       for (let i = 1; i < simplified.length - 1; i++) {
@@ -490,40 +492,40 @@
         const v2y = simplified[i + 1].y - simplified[i].y;
         const len1 = Math.hypot(v1x, v1y);
         const len2 = Math.hypot(v2x, v2y);
+        
         if (len1 > 1e-4 && len2 > 1e-4) {
-          // Normalized direction vectors dot product
           const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
           const angleDeg = (Math.acos(dot) * 180) / Math.PI;
 
-          // Sharp corners (>65° turns)
-          if (angleDeg > 65) {
-            sharpCount++;
+          // Acute angles (< 75°) calculation
+          if (angleDeg < 75) {
+            acuteCount++;
+            const intensity = (75 - angleDeg) / 75; // Higher intensity for sharper corners
+            totalAcuteIntensity += intensity;
             inflectionPoints.push({ x: simplified[i].x, y: simplified[i].y, angle: angleDeg });
-          } else if (angleDeg < 30) {
-            // Smooth curves (<30° turns)
+          } else {
             smoothCount++;
           }
         }
       }
 
-      // Angularity Index (Sharpness): 0.0 (Pure Fluid Curve) to 1.0 (Pure Crystalline Splinter)
-      let sharpness = 0;
-      if (sharpCount > 0) {
-        sharpness = sharpCount / (sharpCount + Math.max(0.4, smoothCount * 0.22));
-        sharpness = Math.min(1.0, Math.max(0.0, sharpness));
+      // Compute sharpnessRatio based on count and intensity of acute angles
+      let sharpnessRatio = 0;
+      if (acuteCount > 0) {
+        const rawScore = (acuteCount * 0.4) + (totalAcuteIntensity * 0.6);
+        sharpnessRatio = Math.min(1.0, Math.max(0.0, rawScore / Math.max(1, (acuteCount + smoothCount * 0.3))));
       } else {
-        sharpness = 0.0;
+        sharpnessRatio = 0.0;
       }
 
       return {
         speed,
-        corners: sharpCount,
-        sharpCount,
-        smoothCount,
-        sharpness,
-        inflectionPoints,
         length,
-        durationMs
+        durationMs,
+        acuteCount,
+        smoothCount,
+        sharpnessRatio,
+        inflectionPoints
       };
     }
 
@@ -553,29 +555,23 @@
       shrine.awakened = true;
       shrine.waypointUnlocked = true;
 
-      const isFast = traits.speed >= 0.85;
-      const isSharp = traits.sharpness >= 0.45;
+      const isSharp = traits.sharpnessRatio >= 0.40;
 
       let reaction = "flora";
       let buffName = "Verdant Grace (Fluid Restoration Aura)";
       let glowHex = 0x57cc99;
       let emissiveHex = 0x2ec4b6;
 
-      if (isFast && isSharp) {
+      if (isSharp) {
         reaction = "fire";
-        buffName = "Blazing Surge (Crystalline Splinter Boost +60%)";
+        buffName = "Blazing Surge (Crystalline Spear Splinter Burst)";
         glowHex = 0xff6b35;
         emissiveHex = 0xd00000;
-      } else if (!isFast && !isSharp) {
+      } else {
         reaction = "flora";
-        buffName = "Verdant Grace (Fluid Resonance Pulse)";
+        buffName = "Verdant Grace (Resonant Orb Bounce Field)";
         glowHex = 0x57cc99;
         emissiveHex = 0x2ec4b6;
-      } else {
-        reaction = "aether";
-        buffName = "Aether Resonance (Arcane Agility)";
-        glowHex = 0x9d4edd;
-        emissiveHex = 0x7b2cbf;
       }
 
       shrine.reactionType = reaction;
@@ -596,23 +592,22 @@
       updateHudStats();
     }
 
-    // Helper: Find target for Fluid Resonance homing behavior
+    // Helper: Find target for Curved / Smooth orb ricochet or guidance
     function findHomingTarget(projPos, projVel) {
       let bestTarget = null;
       let bestScore = -Infinity;
       const dir = projVel.clone().normalize();
 
-      // Priority 1: Shrines (especially dormant shrines)
       for (const sh of activeShrines) {
         const targetPos = sh.pos.clone().add(new THREE.Vector3(0, 2.2, 0));
         const toTarget = targetPos.clone().sub(projPos);
         const dist = toTarget.length();
-        if (dist < 50) {
+        if (dist < 45) {
           toTarget.normalize();
           const dot = dir.dot(toTarget);
           if (dot > 0.1) {
-            const dormantBonus = !sh.awakened ? 35 : 10;
-            const score = (1 / (dist + 1)) * 60 + dot * 35 + dormantBonus;
+            const dormantBonus = !sh.awakened ? 30 : 10;
+            const score = (1 / (dist + 1)) * 50 + dot * 30 + dormantBonus;
             if (score > bestScore) {
               bestScore = score;
               bestTarget = targetPos;
@@ -620,65 +615,70 @@
           }
         }
       }
-
-      // Priority 2: World Pillars
-      for (const p of worldPillars) {
-        const targetPos = p.pos.clone().add(new THREE.Vector3(0, p.height * 0.5, 0));
-        const toTarget = targetPos.clone().sub(projPos);
-        const dist = toTarget.length();
-        if (dist < 40) {
-          toTarget.normalize();
-          const dot = dir.dot(toTarget);
-          if (dot > 0.25) {
-            const score = (1 / (dist + 1)) * 30 + dot * 20;
-            if (score > bestScore) {
-              bestScore = score;
-              bestTarget = targetPos;
-            }
-          }
-        }
-      }
-
       return bestTarget;
     }
 
+    // Cast free spell with Corner-Driven Spell Mutation behavior branching
     function castFreeSpell(traits) {
-      const isSharp = traits.sharpness >= 0.45;
-      const color = isSharp ? 0xf72585 : 0x4cc9f0;
-      const speed = Math.min(1.3, Math.max(0.42, traits.speed * 0.72));
-
-      // Visual distinction: Crystalline Faceted Octahedron vs Fluid Sphere
-      const geo = isSharp ? new THREE.OctahedronGeometry(0.38, 0) : new THREE.SphereGeometry(0.34, 16, 16);
-      const mat = new THREE.MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 1.6,
-        roughness: isSharp ? 0.15 : 0.5,
-        flatShading: isSharp
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-
+      const isSharp = traits.sharpnessRatio >= 0.40;
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
-      mesh.position.copy(camera.position).addScaledVector(forward, 1.2);
+
+      let mesh, velocity, spellType;
+
+      if (isSharp) {
+        // Behavioral Branch 1: Sharp / Jagged (High Sharpness) -> Crystalline Spear
+        spellType = "crystalline";
+        const speed = Math.min(1.8, Math.max(0.85, traits.speed * 0.95 + 0.6));
+        velocity = forward.clone().multiplyScalar(speed);
+
+        const spearGeo = new THREE.ConeGeometry(0.28, 1.2, 5);
+        spearGeo.rotateX(Math.PI / 2);
+        const spearMat = new THREE.MeshStandardMaterial({
+          color: 0xff007f,
+          emissive: 0xff0055,
+          emissiveIntensity: 2.2,
+          roughness: 0.1,
+          metalness: 0.8,
+          flatShading: true
+        });
+        mesh = new THREE.Mesh(spearGeo, spearMat);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward);
+
+        showBuffNotification(`💎 Crystal Spear (Sharpness: ${(traits.sharpnessRatio * 100).toFixed(0)}% • High Velocity & Multi-Target Piercing)`, "#ff70a6", 2.5);
+      } else {
+        // Behavioral Branch 2: Curved / Smooth (Low Sharpness) -> Resonant Buoyant Orb
+        spellType = "buoyantOrb";
+        const speed = Math.min(0.8, Math.max(0.38, traits.speed * 0.5 + 0.35));
+        velocity = forward.clone().multiplyScalar(speed);
+
+        const orbGeo = new THREE.SphereGeometry(0.42, 20, 20);
+        const orbMat = new THREE.MeshStandardMaterial({
+          color: 0x4cc9f0,
+          emissive: 0x00b4d8,
+          emissiveIntensity: 1.8,
+          roughness: 0.2,
+          transparent: true,
+          opacity: 0.92
+        });
+        mesh = new THREE.Mesh(orbGeo, orbMat);
+
+        showBuffNotification(`🌊 Resonant Orb (Smooth Arc: ${( (1 - traits.sharpnessRatio) * 100).toFixed(0)}% • Terrain Ricochet & AoE Pulse)`, "#4cc9f0", 2.5);
+      }
+
+      mesh.position.copy(camera.position).addScaledVector(forward, 1.4);
       scene.add(mesh);
 
       spells.push({
         mesh,
-        vel: forward.clone().multiplyScalar(speed),
-        life: 160,
-        maxLife: 160,
-        traits,
-        sharpness: traits.sharpness,
-        color
+        vel: velocity,
+        spellType,
+        sharpnessRatio: traits.sharpnessRatio,
+        life: 200,
+        maxLife: 200,
+        bounces: 3,
+        traits
       });
-
-      // Show temporary HUD notification of spell modulation
-      if (isSharp) {
-        showBuffNotification(`💎 Cast Crystalline Splinter Spell (Sharpness: ${(traits.sharpness * 100).toFixed(0)}%)`, "#ff70a6", 2);
-      } else {
-        showBuffNotification(`🌊 Cast Fluid Resonance Spell (Smooth Homing Arc)`, "#4cc9f0", 2);
-      }
     }
 
     function updateHudStats() {
@@ -703,14 +703,13 @@
       resizeDrawCanvas();
     });
 
-    // 2D Canvas Overlay: Draw Spell Trail, Turning Inflection Markers & Shrine Badges
+    // 2D Canvas Overlay: Draw Spell Trail, Acute Corner Markers & Trait Readout
     function drawOverlay(delta) {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
-      // 1. Draw Player's Drawn Stroke with Live Trait Analysis
       if (currentStroke.length > 1) {
         const traits = parseStrokeTraits(currentStroke);
-        const strokeColor = traits.sharpness >= 0.45 ? "#ff5c8a" : "#4cc9f0";
+        const strokeColor = traits.sharpnessRatio >= 0.40 ? "#ff5c8a" : "#4cc9f0";
 
         dctx.save();
         dctx.shadowBlur = 14;
@@ -726,7 +725,7 @@
         });
         dctx.stroke();
 
-        // Mark Sharp Inflection Points (>65° turns) with glowing diamond pips
+        // Mark acute angle inflection points (< 75°)
         if (traits.inflectionPoints && traits.inflectionPoints.length > 0) {
           dctx.fillStyle = "#ffffff";
           dctx.strokeStyle = "#ffd166";
@@ -739,20 +738,20 @@
           });
         }
 
-        // Modulation Trait Tag
+        // Live Behavioral Branch Readout
         const lastPt = currentStroke[currentStroke.length - 1];
         dctx.font = "bold 13px 'Segoe UI', sans-serif";
-        if (traits.sharpness >= 0.45) {
+        if (traits.sharpnessRatio >= 0.40) {
           dctx.fillStyle = "#ff70a6";
-          dctx.fillText(`💎 Crystalline Splintering (${(traits.sharpness * 100).toFixed(0)}% Sharp • ${traits.sharpCount} Corners)`, lastPt.x + 16, lastPt.y - 12);
+          dctx.fillText(`💎 Crystalline Spear (${(traits.sharpnessRatio * 100).toFixed(0)}% Sharp • ${traits.acuteCount} Acute Corners)`, lastPt.x + 16, lastPt.y - 12);
         } else {
           dctx.fillStyle = "#4cc9f0";
-          dctx.fillText(`🌊 Fluid Resonance [Homing] (${((1 - traits.sharpness) * 100).toFixed(0)}% Smooth)`, lastPt.x + 16, lastPt.y - 12);
+          dctx.fillText(`🌊 Resonant Orb (${((1 - traits.sharpnessRatio) * 100).toFixed(0)}% Smooth Arcs)`, lastPt.x + 16, lastPt.y - 12);
         }
         dctx.restore();
       }
 
-      // 2. Project Shrines to 2D Screen Space
+      // Shrines 2D Screen Space HUD
       activeShrines.forEach(shrine => {
         const worldPos = shrine.pos.clone().add(new THREE.Vector3(0, 3.2, 0));
         const screenPos = worldPos.clone().project(camera);
@@ -865,44 +864,47 @@
         }
       });
 
-      // Update Projectiles: High Sharpness (Crystalline Splintering) vs Low Sharpness (Fluid Resonance Homing)
+      // Update Projectiles: Behavioral Branching Physics (Crystalline Spear vs Resonant Buoyant Orb)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
 
-        // 1. Fluid Resonance Trajectory Modulation: Steer smoothly toward nearby targets
-        if (sp.sharpness < 0.45) {
+        if (sp.spellType === "buoyantOrb") {
+          // Low Sharpness: Resonant, buoyant orb that ricochets off terrain, pulsing an expanding AoE field with each bounce
+          sp.vel.y -= 0.012; // Slight gravity/buoyancy
+          
+          // Gentle homing attraction toward shrines/pillars
           const homingTarget = findHomingTarget(sp.mesh.position, sp.vel);
           if (homingTarget) {
             const currentSpeed = sp.vel.length();
             const toTarget = homingTarget.clone().sub(sp.mesh.position).normalize();
-            const steerWeight = (1.0 - sp.sharpness) * 4.2 * dt;
-            sp.vel.lerp(toTarget.multiplyScalar(currentSpeed), steerWeight);
+            sp.vel.lerp(toTarget.multiplyScalar(currentSpeed), 1.8 * dt);
           }
-          sp.mesh.rotation.z += 0.06;
-          sp.mesh.rotation.x += 0.04;
 
-          // Ethereal fluid micro-trail
-          if (Math.random() < 0.3) {
-            const bubble = new THREE.Mesh(
-              new THREE.SphereGeometry(0.12, 6, 6),
-              new THREE.MeshBasicMaterial({ color: 0x64dfdf, transparent: true, opacity: 0.65 })
+          sp.mesh.rotation.z += 0.05;
+          sp.mesh.rotation.y += 0.04;
+
+          // Ethereal fluid pulse trail
+          if (Math.random() < 0.28) {
+            const orbBubble = new THREE.Mesh(
+              new THREE.SphereGeometry(0.1, 6, 6),
+              new THREE.MeshBasicMaterial({ color: 0x90e0ef, transparent: true, opacity: 0.6 })
             );
-            bubble.position.copy(sp.mesh.position);
-            scene.add(bubble);
-            particles.push({ mesh: bubble, vel: new THREE.Vector3((Math.random() - 0.5) * 0.04, 0.02, (Math.random() - 0.5) * 0.04), decay: 0.045, type: "fluid" });
+            orbBubble.position.copy(sp.mesh.position);
+            scene.add(orbBubble);
+            particles.push({ mesh: orbBubble, vel: new THREE.Vector3((Math.random() - 0.5) * 0.05, 0.03, (Math.random() - 0.5) * 0.05), decay: 0.04, type: "fluid" });
           }
         } else {
-          // Sharp Crystalline: sharp rapid spin & glinting prism particles
-          sp.mesh.rotation.x += 0.22;
-          sp.mesh.rotation.y += 0.28;
+          // High Sharpness: High velocity, straight trajectory crystalline spear
+          sp.mesh.rotation.x += 0.35;
+          sp.mesh.rotation.y += 0.35;
           if (Math.random() < 0.35) {
-            const spark = new THREE.Mesh(
-              new THREE.TetrahedronGeometry(0.09),
-              new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.85 })
+            const prismSpark = new THREE.Mesh(
+              new THREE.TetrahedronGeometry(0.08),
+              new THREE.MeshBasicMaterial({ color: 0xff70a6, transparent: true, opacity: 0.85 })
             );
-            spark.position.copy(sp.mesh.position);
-            scene.add(spark);
-            particles.push({ mesh: spark, vel: new THREE.Vector3((Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06), decay: 0.055, type: "splinter" });
+            prismSpark.position.copy(sp.mesh.position);
+            scene.add(prismSpark);
+            particles.push({ mesh: prismSpark, vel: new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08), decay: 0.05, type: "splinter" });
           }
         }
 
@@ -946,15 +948,35 @@
           hasHit = true;
         }
 
-        // Impact Resolution: High Sharpness -> Crystalline Splintering Shrapnel Burst
-        if (hasHit || sp.life <= 0) {
-          if (hasHit && sp.sharpness >= 0.45) {
-            const shardCount = Math.floor(6 + sp.sharpness * 10 + (sp.traits.sharpCount || 0) * 2);
-            spawnSplinterShards(sp.mesh.position, hitNormal, sp.vel, Math.min(20, shardCount), sp.color);
-          } else if (hasHit) {
-            spawnParticleBurst(sp.mesh.position, 14, "fluid");
-          }
+        // Impact resolution based on Sharpness Trait
+        if (hasHit) {
+          if (sp.spellType === "crystalline") {
+            // Sharp / Jagged (High Sharpness): Shatters into radial splinters on impact with multi-target piercing
+            const shardCount = Math.floor(8 + sp.sharpnessRatio * 12 + (sp.traits.acuteCount || 0) * 2);
+            spawnSplinterShards(sp.mesh.position, hitNormal, sp.vel, Math.min(22, shardCount), 0xff007f);
 
+            scene.remove(sp.mesh);
+            sp.mesh.geometry.dispose();
+            sp.mesh.material.dispose();
+            spells.splice(i, 1);
+          } else {
+            // Curved / Smooth (Low Sharpness): Ricochets off terrain, pulsing an expanding AoE field with each bounce
+            sp.bounces--;
+            sp.vel.reflect(hitNormal).multiplyScalar(0.72);
+            sp.vel.y += 0.15; // Buoyant bounce lift
+
+            // Expanding AoE Pulse Field effect on each bounce
+            spawnParticleBurst(sp.mesh.position, 18, "fluid");
+            showBuffNotification(`🌊 Resonant AoE Pulse! (${sp.bounces} bounces remaining)`, "#4cc9f0", 1.2);
+
+            if (sp.bounces < 0 || sp.life <= 0) {
+              scene.remove(sp.mesh);
+              sp.mesh.geometry.dispose();
+              sp.mesh.material.dispose();
+              spells.splice(i, 1);
+            }
+          }
+        } else if (sp.life <= 0) {
           scene.remove(sp.mesh);
           sp.mesh.geometry.dispose();
           sp.mesh.material.dispose();
@@ -962,7 +984,7 @@
         }
       }
 
-      // Update High-Speed Piercing Shards
+      // Update High-Speed Crystalline Splinter Shards
       for (let s = shards.length - 1; s >= 0; s--) {
         const sh = shards[s];
         sh.mesh.position.addScaledVector(sh.vel, dt * 60);
@@ -970,7 +992,6 @@
         sh.life -= dt;
         sh.mesh.material.opacity = Math.max(0, sh.life / sh.maxLife);
 
-        // Ground ricochet
         if (sh.mesh.position.y < 0.1) {
           sh.mesh.position.y = 0.1;
           sh.vel.y = -sh.vel.y * 0.45;
@@ -979,10 +1000,9 @@
           sh.bounces--;
         }
 
-        // Shards can trigger dormant shrines upon piercing impact
         for (const shrine of activeShrines) {
           if (!shrine.awakened && sh.mesh.position.distanceTo(shrine.pos) < 2.4) {
-            reactShrineToSpell(shrine, { speed: 1.2, corners: 3, sharpness: 1.0 });
+            reactShrineToSpell(shrine, { speed: 1.2, acuteCount: 3, sharpnessRatio: 0.8 });
             sh.life = 0;
             break;
           }
