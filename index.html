@@ -2,34 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Drawn Rune Realms — First Person</title>
+  <title>Drawn Rune Realms — World Shrines & Waypoints</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #0c1021; font-family: sans-serif; color: #f4f6ff; }
+    body { margin: 0; overflow: hidden; background: #0c1021; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f6ff; user-select: none; }
     #hud {
       position: fixed;
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(12, 16, 33, 0.72);
-      padding: 8px 16px;
+      background: rgba(12, 16, 33, 0.85);
+      padding: 9px 20px;
       border: 1px solid #4cc9f0;
-      border-radius: 8px;
-      font-size: 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
       text-align: center;
       pointer-events: none;
       z-index: 10;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 10px rgba(76, 201, 240, 0.3);
+      display: flex;
+      gap: 14px;
+      align-items: center;
     }
     #crosshair {
       position: fixed;
       top: 50%;
       left: 50%;
-      width: 10px;
-      height: 10px;
-      margin: -5px 0 0 -5px;
-      border: 2px solid #90e0ef;
+      width: 8px;
+      height: 8px;
+      margin: -4px 0 0 -4px;
+      border: 2px solid rgba(144, 224, 239, 0.8);
       border-radius: 50%;
       pointer-events: none;
       z-index: 10;
+      box-shadow: 0 0 8px #90e0ef;
     }
     #drawCanvas {
       position: fixed;
@@ -39,10 +45,41 @@
       z-index: 5;
       cursor: crosshair;
     }
+    #buffIndicator {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #ffaa00;
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 0 20px rgba(255, 170, 0, 0.35);
+    }
+    .hud-tag {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 10px;
+      color: #64dfdf;
+    }
   </style>
 </head>
 <body>
-  <div id="hud">WASD: Move • Right-Click Drag / Q-E: Look • Left-Click Drag: Draw Spell • Shrines: 0/200</div>
+  <div id="hud">
+    <span>WASD: Move</span>
+    <span>Right-Drag / Q-E: Look</span>
+    <span>Left-Drag: Draw Spell</span>
+    <span class="hud-tag" id="shrineStatusHud">Shrines Awakened: 0/3</span>
+    <span class="hud-tag" id="lootHud">Loot: 0</span>
+  </div>
+  <div id="buffIndicator"></div>
   <div id="crosshair"></div>
   <canvas id="drawCanvas"></canvas>
 
@@ -57,9 +94,11 @@
   <script type="module">
     import * as THREE from "three";
 
-    const hud = document.getElementById("hud");
     const drawCanvas = document.getElementById("drawCanvas");
     const dctx = drawCanvas.getContext("2d");
+    const buffIndicator = document.getElementById("buffIndicator");
+    const shrineStatusHud = document.getElementById("shrineStatusHud");
+    const lootHud = document.getElementById("lootHud");
 
     function resizeDrawCanvas() {
       drawCanvas.width = window.innerWidth;
@@ -69,70 +108,225 @@
 
     // 3D Scene setup
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1021);
-    scene.fog = new THREE.FogExp2(0x0c1021, 0.018);
+    scene.background = new THREE.Color(0x0a0e1c);
+    scene.fog = new THREE.FogExp2(0x0a0e1c, 0.02);
 
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(0, 1.8, 12);
+    camera.position.set(0, 1.8, 14);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
     document.body.insertBefore(renderer.domElement, drawCanvas);
 
     // Lighting
-    scene.add(new THREE.AmbientLight(0x8ecae6, 0.7));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(10, 20, 10);
+    const ambientLight = new THREE.AmbientLight(0x708090, 0.8);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xbde0fe, 1.0);
+    dirLight.position.set(20, 40, 20);
     scene.add(dirLight);
 
-    // Ground
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ color: 0x162038, roughness: 0.9 })
-    );
+    // Ground terrain
+    const groundGeo = new THREE.PlaneGeometry(240, 240, 32, 32);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x11192e,
+      roughness: 0.85,
+      metalness: 0.1
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // Subtle grid so movement feels crisp
-    const grid = new THREE.GridHelper(160, 80, 0x2b3a67, 0x1f2b4d);
-    grid.position.y = 0.02;
+    const grid = new THREE.GridHelper(240, 80, 0x223354, 0x16223b);
+    grid.position.y = 0.01;
     scene.add(grid);
 
-    // Simple trees/pillars to give the semi-open world depth
-    const pillarGeo = new THREE.CylinderGeometry(0.45, 0.65, 5, 8);
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x283655 });
-    for (let i = 0; i < 24; i++) {
-      const angle = (i / 24) * Math.PI * 2;
-      const dist = 22 + (i % 3) * 10;
-      const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-      pillar.position.set(Math.cos(angle) * dist, 2.5, Math.sin(angle) * dist);
+    // Ambient pillars and runic obelisks
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1f2c4a, roughness: 0.7 });
+    for (let i = 0; i < 28; i++) {
+      const angle = (i / 28) * Math.PI * 2;
+      const dist = 28 + (i % 4) * 8;
+      const h = 4 + (i % 3) * 2;
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, h, 6), pillarMat);
+      pillar.position.set(Math.cos(angle) * dist, h / 2, Math.sin(angle) * dist);
       scene.add(pillar);
     }
 
-    // Interactive World Shrines
-    const shrines = [
-      { pos: new THREE.Vector3(-8, 2.2, -10), charge: 0, mesh: null, ring: null },
-      { pos: new THREE.Vector3(9, 2.2, -14), charge: 0, mesh: null, ring: null }
+    // World Shrines Setup
+    const shrineDefinitions = [
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Fast & Sharp: Fire Blossoms" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Slow & Smooth: Healing Flora" },
+      { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Any Runic Gesture: Fast-Travel Nexus" }
     ];
 
-    shrines.forEach(s => {
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0x3a5a98,
-        emissive: 0x1d3557,
-        emissiveIntensity: 0.8
-      });
-      s.mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), mat);
-      s.mesh.position.copy(s.pos);
-      scene.add(s.mesh);
+    const activeShrines = [];
+    const particles = [];
+    const loots = [];
+    let lootCount = 0;
 
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0x64dfdf, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
-      s.ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.3, 32), ringMat);
-      s.ring.rotation.x = -Math.PI / 2;
-      s.ring.position.set(s.pos.x, 0.15, s.pos.z);
-      scene.add(s.ring);
+    // Build Shrine 3D visuals
+    shrineDefinitions.forEach(def => {
+      const group = new THREE.Group();
+      group.position.copy(def.pos);
+
+      // Carved stone plinth
+      const baseGeo = new THREE.CylinderGeometry(2.4, 2.8, 0.6, 8);
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x242d42, roughness: 0.8 });
+      const base = new THREE.Mesh(baseGeo, baseMat);
+      base.position.y = 0.3;
+      group.add(base);
+
+      // 4 stone guardian pillars surrounding the shrine
+      const miniPillarGeo = new THREE.BoxGeometry(0.4, 2.2, 0.4);
+      for (let j = 0; j < 4; j++) {
+        const a = (j * Math.PI) / 2 + Math.PI / 4;
+        const p = new THREE.Mesh(miniPillarGeo, baseMat);
+        p.position.set(Math.cos(a) * 1.8, 1.1, Math.sin(a) * 1.8);
+        group.add(p);
+      }
+
+      // Central Levitating Core (Dormant slate grey-cyan initially)
+      const coreGeo = new THREE.OctahedronGeometry(0.9, 1);
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x3d4b68,
+        emissive: 0x1b283d,
+        emissiveIntensity: 0.6,
+        roughness: 0.2,
+        metalness: 0.7
+      });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      core.position.y = 2.4;
+      group.add(core);
+
+      // Energy Ring on Ground
+      const ringGeo = new THREE.RingGeometry(2.6, 3.1, 32);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x4cc9f0,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.2
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      group.add(ring);
+
+      // Vertical beacon of light (active upon awakening)
+      const beaconGeo = new THREE.CylinderGeometry(0.2, 0.6, 45, 16, 1, true);
+      const beaconMat = new THREE.MeshBasicMaterial({
+        color: 0x4cc9f0,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+      beacon.position.y = 22.5;
+      group.add(beacon);
+
+      scene.add(group);
+
+      activeShrines.push({
+        id: def.id,
+        name: def.name,
+        pos: def.pos.clone(),
+        group,
+        core,
+        ring,
+        beacon,
+        hint: def.traitHint,
+        radius: 7.5,
+        awakened: false,
+        reactionType: null,
+        waypointUnlocked: false,
+        pulseTime: Math.random() * Math.PI * 2
+      });
     });
 
-    // Player movement & camera controls
+    // Particle factory
+    function spawnParticleBurst(origin, count, type) {
+      for (let i = 0; i < count; i++) {
+        let color = 0xff7733;
+        let scale = 0.22;
+        let speed = 0.12;
+
+        if (type === "fire") {
+          color = Math.random() > 0.4 ? 0xff4500 : 0xffbe0b;
+          scale = 0.25 + Math.random() * 0.15;
+          speed = 0.16 + Math.random() * 0.14;
+        } else if (type === "flora") {
+          color = Math.random() > 0.5 ? 0x2ec4b6 : 0x80ed99;
+          scale = 0.2 + Math.random() * 0.2;
+          speed = 0.08 + Math.random() * 0.08;
+        } else if (type === "aether") {
+          color = 0x9d4edd;
+          scale = 0.2 + Math.random() * 0.15;
+          speed = 0.12;
+        }
+
+        const mesh = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(scale),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+        );
+        mesh.position.copy(origin).add(new THREE.Vector3(
+          (Math.random() - 0.5) * 1.5,
+          (Math.random() - 0.5) * 1.2 + 0.5,
+          (Math.random() - 0.5) * 1.5
+        ));
+
+        const angle = Math.random() * Math.PI * 2;
+        const up = type === "flora" ? 0.05 + Math.random() * 0.08 : (Math.random() - 0.2) * 0.15;
+        const vel = new THREE.Vector3(
+          Math.cos(angle) * speed,
+          up,
+          Math.sin(angle) * speed
+        );
+
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vel,
+          decay: 0.015 + Math.random() * 0.015,
+          type
+        });
+      }
+    }
+
+    // Spawn collectible loot
+    function spawnLoot(pos, type) {
+      const geo = type === "fire"
+        ? new THREE.OctahedronGeometry(0.4)
+        : (type === "flora" ? new THREE.IcosahedronGeometry(0.35) : new THREE.TetrahedronGeometry(0.45));
+
+      const color = type === "fire" ? 0xff3e00 : (type === "flora" ? 0x57cc99 : 0x9d4edd);
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 0.8,
+        roughness: 0.2
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(
+        pos.x + (Math.random() - 0.5) * 3,
+        0.8,
+        pos.z + (Math.random() - 0.5) * 3
+      );
+      scene.add(mesh);
+
+      loots.push({
+        mesh,
+        baseY: 0.8,
+        type,
+        name: type === "fire" ? "Blazing Flame Blossom" : (type === "flora" ? "Verdant Flora Core" : "Aether Star Gem"),
+        time: Math.random() * 10
+      });
+    }
+
+    // Player State & Mana Buff
+    let manaBuff = null; // { name, type, timeLeft, duration, color }
     const keys = {};
     let yaw = 0;
     let pitch = 0;
@@ -140,16 +334,62 @@
     let lastLookX = 0;
     let lastLookY = 0;
 
-    window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
-    window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener("keydown", e => {
+      const key = e.key.toLowerCase();
+      keys[key] = true;
 
-    // Disable right-click menu so right-drag can turn the camera
+      // Fast travel key [T]
+      if (key === "t") {
+        attemptFastTravel();
+      }
+    });
+    window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
     drawCanvas.addEventListener("contextmenu", e => e.preventDefault());
 
-    // Spell drawing state
+    // Fast travel mechanism
+    function attemptFastTravel() {
+      // Find current shrine near player
+      const nearbyIndex = activeShrines.findIndex(s => s.pos.distanceTo(camera.position) < s.radius && s.waypointUnlocked);
+      if (nearbyIndex === -1) return;
+
+      // Find other unlocked shrines
+      const unlocked = activeShrines.filter((s, idx) => s.waypointUnlocked && idx !== nearbyIndex);
+      if (unlocked.length === 0) {
+        showBuffNotification("Fast-Travel Waypoint registered! Awaken another shrine to teleport.", "#4cc9f0", 3);
+        return;
+      }
+
+      // Teleport to the next available unlocked shrine
+      const target = unlocked[0];
+      camera.position.set(target.pos.x, 1.8, target.pos.z + 4.5);
+      yaw = 0;
+      pitch = 0;
+      spawnParticleBurst(camera.position, 30, "aether");
+      showBuffNotification(`⚡ Teleported to ${target.name}!`, "#a0c4ff", 3);
+    }
+
+    function showBuffNotification(text, color, seconds) {
+      buffIndicator.style.display = "flex";
+      buffIndicator.style.borderColor = color;
+      buffIndicator.style.color = color;
+      buffIndicator.innerHTML = text;
+    }
+
+    function applyManaBuff(type, name, durationSec) {
+      const color = type === "fire" ? "#ff7700" : (type === "flora" ? "#57cc99" : "#c77dff");
+      manaBuff = {
+        type,
+        name,
+        color,
+        timeLeft: durationSec,
+        duration: durationSec
+      };
+      showBuffNotification(`✨ Mana Buff: ${name} (${durationSec}s)`, color, durationSec);
+    }
+
+    // Drawing state
     let drawing = false;
     let currentStroke = [];
-    let lastSpellType = "None yet";
     const spells = [];
 
     drawCanvas.addEventListener("pointerdown", e => {
@@ -167,8 +407,8 @@
 
     window.addEventListener("pointermove", e => {
       if (looking) {
-        yaw -= (e.clientX - lastLookX) * 0.004;
-        pitch = Math.max(-0.8, Math.min(0.8, pitch - (e.clientY - lastLookY) * 0.004));
+        yaw -= (e.clientX - lastLookX) * 0.0038;
+        pitch = Math.max(-0.85, Math.min(0.85, pitch - (e.clientY - lastLookY) * 0.0038));
         lastLookX = e.clientX;
         lastLookY = e.clientY;
       }
@@ -177,58 +417,160 @@
       }
     });
 
-    function analyzeStroke(pts) {
-      let sharpTurns = 0;
-      for (let i = 1; i < pts.length - 1; i++) {
-        const v1x = pts[i].x - pts[i - 1].x;
-        const v1y = pts[i].y - pts[i - 1].y;
-        const v2x = pts[i + 1].x - pts[i].x;
-        const v2y = pts[i + 1].y - pts[i].y;
-        const len1 = Math.hypot(v1x, v1y);
-        const len2 = Math.hypot(v2x, v2y);
-        if (len1 > 4 && len2 > 4) {
-          const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
-          if ((Math.acos(dot) * 180) / Math.PI > 45) sharpTurns += 1;
+    // Stroke Trait Parser
+    function parseStrokeTraits(pts) {
+      if (pts.length < 2) return { speed: 0, corners: 0, length: 0 };
+      let length = 0;
+      for (let i = 1; i < pts.length; i++) {
+        length += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      }
+      const durationMs = Math.max(16, pts[pts.length - 1].t - pts[0].t);
+      const speed = length / durationMs; // pixels per millisecond
+
+      // Filtered corner detection
+      const simplified = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const prev = simplified[simplified.length - 1];
+        if (Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) > 12) {
+          simplified.push(pts[i]);
         }
       }
-      const durationMs = Math.max(1, pts[pts.length - 1].t - pts[0].t);
-      const speedScore = Math.min(2.2, Math.max(0.6, 500 / durationMs));
-      return { isJagged: sharpTurns >= 2, sharpTurns, speedScore };
+
+      let corners = 0;
+      for (let i = 1; i < simplified.length - 1; i++) {
+        const v1x = simplified[i].x - simplified[i - 1].x;
+        const v1y = simplified[i].y - simplified[i - 1].y;
+        const v2x = simplified[i + 1].x - simplified[i].x;
+        const v2y = simplified[i + 1].y - simplified[i].y;
+        const len1 = Math.hypot(v1x, v1y);
+        const len2 = Math.hypot(v2x, v2y);
+        if (len1 > 0 && len2 > 0) {
+          const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
+          const angleDeg = (Math.acos(dot) * 180) / Math.PI;
+          if (angleDeg > 42) corners++;
+        }
+      }
+
+      return { speed, corners, length, durationMs };
     }
 
-    function castSpell(stroke) {
-      const { isJagged, sharpTurns, speedScore } = analyzeStroke(stroke);
-      const color = isJagged ? 0xff9f1c : 0x64dfdf;
-      const radius = isJagged ? 0.35 + 0.15 * speedScore : 0.45 / Math.max(0.7, speedScore);
-      const speed = (isJagged ? 0.55 : 0.35) * speedScore;
+    // Process gesture & check shrine proximity
+    function processDrawnGesture(stroke) {
+      if (stroke.length < 3) return;
+      const traits = parseStrokeTraits(stroke);
 
-      lastSpellType = isJagged
-        ? `Jagged Bolt (${sharpTurns} sharp turns)`
-        : "Flowing Arc (smooth stroke)";
+      // Check proximity: Is player close to any shrine?
+      let nearestShrine = null;
+      let minDist = Infinity;
+      for (const sh of activeShrines) {
+        const dist = camera.position.distanceTo(sh.pos);
+        if (dist < sh.radius && dist < minDist) {
+          minDist = dist;
+          nearestShrine = sh;
+        }
+      }
+
+      if (nearestShrine) {
+        // Shrine absorbs spell!
+        reactShrineToSpell(nearestShrine, traits);
+      } else {
+        // Cast standard world spell projectile
+        castFreeSpell(traits);
+      }
+    }
+
+    function reactShrineToSpell(shrine, traits) {
+      shrine.awakened = true;
+      shrine.waypointUnlocked = true;
+
+      // Reaction based on speed and corners
+      // Sharp, fast gestures -> Fire Blossoms
+      // Slow, smooth gestures -> Healing Flora
+      const isFast = traits.speed >= 0.85;
+      const isSharp = traits.corners >= 2;
+
+      let reaction = "flora";
+      let buffName = "Verdant Grace (Healing Flora Aura)";
+      let glowHex = 0x57cc99;
+      let emissiveHex = 0x2ec4b6;
+
+      if (isFast && isSharp) {
+        reaction = "fire";
+        buffName = "Blazing Surge (Flame Velocity +60%)";
+        glowHex = 0xff6b35;
+        emissiveHex = 0xd00000;
+      } else if (!isFast && !isSharp) {
+        reaction = "flora";
+        buffName = "Verdant Grace (Restorative Flora Pulse)";
+        glowHex = 0x57cc99;
+        emissiveHex = 0x2ec4b6;
+      } else {
+        reaction = "aether";
+        buffName = "Aether Resonance (Arcane Agility)";
+        glowHex = 0x9d4edd;
+        emissiveHex = 0x7b2cbf;
+      }
+
+      shrine.reactionType = reaction;
+
+      // Update core material
+      shrine.core.material.color.setHex(glowHex);
+      shrine.core.material.emissive.setHex(emissiveHex);
+      shrine.core.material.emissiveIntensity = 2.0;
+
+      // Update ring & activate beacon
+      shrine.ring.material.color.setHex(glowHex);
+      shrine.ring.material.opacity = 0.8;
+      shrine.beacon.material.color.setHex(glowHex);
+      shrine.beacon.material.opacity = 0.45;
+
+      // Spawn glowing particles around shrine
+      spawnParticleBurst(shrine.core.position.clone().add(shrine.pos), 40, reaction);
+
+      // Spawn loot
+      spawnLoot(shrine.pos, reaction);
+      spawnLoot(shrine.pos, reaction);
+
+      // Grant temporary mana buff
+      applyManaBuff(reaction, buffName, 18);
+
+      // Update HUD count
+      updateHudStats();
+    }
+
+    function castFreeSpell(traits) {
+      const isJagged = traits.corners >= 2;
+      const color = isJagged ? 0xff9f1c : 0x4cc9f0;
+      const speed = Math.min(1.2, Math.max(0.4, traits.speed * 0.7));
 
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 12, 12),
+        new THREE.SphereGeometry(0.35, 12, 12),
         new THREE.MeshBasicMaterial({ color })
       );
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
-      mesh.position.copy(camera.position).addScaledVector(forward, 1.5);
+      mesh.position.copy(camera.position).addScaledVector(forward, 1.2);
       scene.add(mesh);
 
       spells.push({
         mesh,
-        vel: forward.clone().multiplyScalar(speed),
-        life: isJagged ? 110 : 180,
-        isJagged,
+        vel: forward.multiplyScalar(speed),
+        life: 140,
         color
       });
+    }
+
+    function updateHudStats() {
+      const awakenedCount = activeShrines.filter(s => s.awakened).length;
+      shrineStatusHud.textContent = `Shrines Awakened: ${awakenedCount}/3`;
+      lootHud.textContent = `Loot Collected: ${lootCount}`;
     }
 
     window.addEventListener("pointerup", e => {
       if (e.button === 2) looking = false;
       if (e.button === 0 && drawing) {
         drawing = false;
-        if (currentStroke.length > 4) castSpell(currentStroke);
+        processDrawnGesture(currentStroke);
         currentStroke = [];
       }
     });
@@ -240,64 +582,163 @@
       resizeDrawCanvas();
     });
 
-    function drawOverlay() {
+    // 2D Canvas Overlay: Draw Spell Trail & Shrine Interactive State Labels
+    function drawOverlay(delta) {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+
+      // 1. Draw Player's Drawn Stroke
       if (currentStroke.length > 1) {
+        dctx.save();
+        dctx.shadowBlur = 14;
+        dctx.shadowColor = "#ff70a6";
         dctx.strokeStyle = "#ff70a6";
         dctx.lineWidth = 4;
         dctx.lineCap = "round";
+        dctx.lineJoin = "round";
         dctx.beginPath();
-        currentStroke.forEach((p, idx) => {
-          if (idx === 0) dctx.moveTo(p.x, p.y);
-          else dctx.lineTo(p.x, p.y);
+        currentStroke.forEach((pt, idx) => {
+          if (idx === 0) dctx.moveTo(pt.x, pt.y);
+          else dctx.lineTo(pt.x, pt.y);
         });
         dctx.stroke();
+
+        // Stroke trait real-time helper
+        const traits = parseStrokeTraits(currentStroke);
+        const lastPt = currentStroke[currentStroke.length - 1];
+        dctx.fillStyle = "#ffffff";
+        dctx.font = "12px 'Segoe UI', sans-serif";
+        const speedTag = traits.speed > 0.85 ? "⚡ Fast" : "🍃 Gentle";
+        const cornerTag = traits.corners >= 2 ? `💥 Sharp (${traits.corners})` : "🌀 Smooth";
+        dctx.fillText(`${speedTag} • ${cornerTag}`, lastPt.x + 14, lastPt.y - 10);
+        dctx.restore();
       }
+
+      // 2. Project Shrines to 2D Screen Space to display Interactive States
+      activeShrines.forEach(shrine => {
+        const worldPos = shrine.pos.clone().add(new THREE.Vector3(0, 3.2, 0));
+        const screenPos = worldPos.clone().project(camera);
+
+        // Check if shrine is in front of camera
+        if (screenPos.z < 1) {
+          const sx = (screenPos.x * 0.5 + 0.5) * drawCanvas.width;
+          const sy = (-(screenPos.y * 0.5) + 0.5) * drawCanvas.height;
+          const dist = camera.position.distanceTo(shrine.pos);
+
+          if (dist < 45) {
+            dctx.save();
+            dctx.textAlign = "center";
+
+            // Status Badge Box
+            const isNear = dist < shrine.radius;
+            const badgeBg = shrine.awakened
+              ? (shrine.reactionType === "fire" ? "rgba(230, 57, 70, 0.85)" : "rgba(42, 157, 143, 0.85)")
+              : "rgba(30, 41, 59, 0.8)";
+
+            const title = shrine.awakened
+              ? `★ ${shrine.name} [AWAKENED]`
+              : `◆ ${shrine.name} [DORMANT]`;
+
+            dctx.font = "bold 13px 'Segoe UI', sans-serif";
+            const textWidth = dctx.measureText(title).width;
+            dctx.fillStyle = badgeBg;
+            dctx.strokeStyle = shrine.awakened ? "#64dfdf" : "#4a5568";
+            dctx.lineWidth = 1.5;
+            dctx.beginPath();
+            dctx.roundRect(sx - (textWidth / 2) - 12, sy - 20, textWidth + 24, 26, 6);
+            dctx.fill();
+            dctx.stroke();
+
+            dctx.fillStyle = "#ffffff";
+            dctx.fillText(title, sx, sy - 3);
+
+            // Subtitle / Prompt
+            dctx.font = "11px 'Segoe UI', sans-serif";
+            if (isNear) {
+              if (!shrine.awakened) {
+                dctx.fillStyle = "#ffbe0b";
+                dctx.fillText(`✨ Near Shrine! Draw to absorb: ${shrine.hint}`, sx, sy + 18);
+              } else {
+                dctx.fillStyle = "#80ed99";
+                dctx.fillText(`⚡ Fast-Travel Waypoint Active! Press [T] to Teleport`, sx, sy + 18);
+              }
+            } else {
+              dctx.fillStyle = "rgba(200, 220, 240, 0.75)";
+              dctx.fillText(`${dist.toFixed(0)}m • ${shrine.hint}`, sx, sy + 18);
+            }
+
+            dctx.restore();
+          }
+        }
+      });
     }
 
+    // Main Animation Loop
+    let lastTime = performance.now();
     function animate() {
       requestAnimationFrame(animate);
 
-      // Keyboard look backup (Q/E)
-      if (keys["q"] || keys["arrowleft"]) yaw += 0.035;
-      if (keys["e"] || keys["arrowright"]) yaw -= 0.035;
+      const now = performance.now();
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      // Keyboard camera rotate
+      if (keys["q"] || keys["arrowleft"]) yaw += 1.8 * dt;
+      if (keys["e"] || keys["arrowright"]) yaw -= 1.8 * dt;
 
       camera.rotation.order = "YXZ";
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
 
-      // Movement
-      const moveSpeed = 0.16;
+      // Mana Buff timer & speed adjustment
+      let speedMult = 1.0;
+      if (manaBuff) {
+        manaBuff.timeLeft -= dt;
+        if (manaBuff.type === "fire") speedMult = 1.6;
+        if (manaBuff.timeLeft <= 0) {
+          manaBuff = null;
+          buffIndicator.style.display = "none";
+        } else {
+          buffIndicator.innerHTML = `🔥 ${manaBuff.name} — ${manaBuff.timeLeft.toFixed(1)}s left`;
+        }
+      }
+
+      // Player Movement
+      const moveSpeed = 10.0 * speedMult * dt;
       const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
       if (keys["w"] || keys["arrowup"]) camera.position.addScaledVector(forward, moveSpeed);
       if (keys["s"] || keys["arrowdown"]) camera.position.addScaledVector(forward, -moveSpeed);
       if (keys["a"]) camera.position.addScaledVector(right, -moveSpeed);
       if (keys["d"]) camera.position.addScaledVector(right, moveSpeed);
+      camera.position.y = 1.8;
 
-      // Update shrines
-      shrines.forEach(s => {
-        s.mesh.rotation.y += 0.015;
-        if (s.ring.material.opacity > 0) {
-          s.ring.material.opacity -= 0.02;
-          s.ring.scale.addScalar(0.05);
+      // Update Shrines
+      activeShrines.forEach(sh => {
+        sh.pulseTime += dt * 2;
+        sh.core.rotation.y += 0.02;
+        sh.core.rotation.x = Math.sin(sh.pulseTime * 0.5) * 0.2;
+        sh.core.position.y = 2.4 + Math.sin(sh.pulseTime) * 0.25;
+
+        if (sh.awakened) {
+          sh.ring.rotation.z += 0.015;
+          sh.beacon.rotation.y += 0.01;
+          if (Math.random() < 0.25) {
+            spawnParticleBurst(sh.pos.clone().add(new THREE.Vector3(0, 2, 0)), 1, sh.reactionType);
+          }
         }
       });
 
-      // Update spells & check shrine hits
+      // Update Free Spells
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
         sp.mesh.position.add(sp.vel);
         sp.life -= 1;
 
-        for (const sh of shrines) {
-          if (sp.mesh.position.distanceTo(sh.pos) < 2.2) {
-            sh.charge = Math.min(100, sh.charge + (sp.isJagged ? 25 : 15));
-            sh.mesh.material.color.setHex(sh.charge >= 100 ? 0x80ed99 : sp.color);
-            sh.mesh.material.emissive.setHex(sh.charge >= 100 ? 0x2ec4b6 : sp.color);
-            sh.ring.material.color.setHex(sp.color);
-            sh.ring.material.opacity = 0.9;
-            sh.ring.scale.set(1, 1, 1);
+        // Check if spell hit any dormant shrine
+        for (const sh of activeShrines) {
+          if (sp.mesh.position.distanceTo(sh.pos) < 2.5) {
+            reactShrineToSpell(sh, { speed: 1.0, corners: 2 });
             sp.life = 0;
             break;
           }
@@ -311,10 +752,44 @@
         }
       }
 
-      const totalCharge = shrines.reduce((sum, sh) => sum + sh.charge, 0);
-      hud.textContent = `WASD: Move • Right-Drag / Q-E: Look • Left-Drag: Draw Spell • Last: ${lastSpellType} • Shrines: ${totalCharge}/200`;
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.mesh.position.add(p.vel);
+        p.vel.y += p.type === "flora" ? 0.001 : -0.002;
+        p.mesh.material.opacity -= p.decay;
+        p.mesh.scale.multiplyScalar(0.98);
 
-      drawOverlay();
+        if (p.mesh.material.opacity <= 0) {
+          scene.remove(p.mesh);
+          p.mesh.geometry.dispose();
+          p.mesh.material.dispose();
+          particles.splice(i, 1);
+        }
+      }
+
+      // Update & Collect Loots
+      for (let i = loots.length - 1; i >= 0; i--) {
+        const lt = loots[i];
+        lt.time += dt * 3;
+        lt.mesh.rotation.y += 0.03;
+        lt.mesh.position.y = lt.baseY + Math.sin(lt.time) * 0.18;
+
+        // Proximity Loot Collection
+        if (camera.position.distanceTo(lt.mesh.position) < 2.2) {
+          lootCount++;
+          updateHudStats();
+          showBuffNotification(`⭐ Loot Acquired: ${lt.name}!`, "#ffd166", 2.5);
+          spawnParticleBurst(lt.mesh.position, 15, lt.type);
+
+          scene.remove(lt.mesh);
+          lt.mesh.geometry.dispose();
+          lt.mesh.material.dispose();
+          loots.splice(i, 1);
+        }
+      }
+
+      drawOverlay(dt);
       renderer.render(scene, camera);
     }
 
