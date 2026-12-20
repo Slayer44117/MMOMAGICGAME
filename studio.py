@@ -3,11 +3,17 @@ import re
 import time
 from google import genai
 
-MODEL_ID = "gemini-3.8-flash"
+# Models tried in order if an earlier one fails or hits a quota/rate limit
+FREE_TIER_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
+    "gemini-3.5-flash-lite",
+]
 
 
 def read_file(path: str, default: str = "") -> str:
     if not os.path.exists(path):
+        print(f"[Info] '{path}' not found; using default content.")
         return default
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
@@ -28,17 +34,68 @@ def extract_html(text: str) -> str:
     return text.strip() + "\n"
 
 
+def format_error(err: Exception) -> str:
+    msg = str(err).strip() or err.__class__.__name__
+    lower = msg.lower()
+    if "429" in lower or "resource_exhausted" in lower or "quota" in lower:
+        return f"Rate/quota limit hit ({msg})"
+    if "401" in lower or "403" in lower or "api_key" in lower or "permission" in lower:
+        return f"API key or permission issue ({msg})"
+    if "404" in lower or "not_found" in lower:
+        return f"Model unavailable or not found ({msg})"
+    return f"{err.__class__.__name__}: {msg}"
+
+
+def generate_with_fallback(client: genai.Client, prompt: str, step_name: str) -> tuple[str, str]:
+    """Try each model in FREE_TIER_MODELS until one succeeds."""
+    errors: list[str] = []
+
+    for index, model_id in enumerate(FREE_TIER_MODELS):
+        print(f"[{step_name}] Trying model '{model_id}'...")
+        try:
+            response = client.models.generate_content(
+                model=model_id,
+                contents=prompt,
+            )
+            text = (response.text or "").strip()
+            if not text:
+                reason = f"[{step_name}] Model '{model_id}' returned an empty response."
+                print(f"[Warning] {reason}")
+                errors.append(reason)
+            else:
+                print(f"[{step_name}] Success using '{model_id}'.")
+                return text, model_id
+        except Exception as exc:
+            formatted = format_error(exc)
+            print(f"[Error] {step_name} failed on '{model_id}': {formatted}")
+            errors.append(f"{model_id} -> {formatted}")
+
+        if index < len(FREE_TIER_MODELS) - 1:
+            time.sleep(5)
+
+    summary = "\n  - ".join(errors)
+    raise RuntimeError(f"[{step_name}] All models failed:\n  - {summary}")
+
+
 def main() -> None:
-    api_key = os.environ.get("GEMINI_API_KEY")
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
+        raise RuntimeError(
+            "[Config Error] GEMINI_API_KEY is missing or empty. "
+            "Add it in GitHub: Settings > Secrets and variables > Actions."
+        )
 
     client = genai.Client(api_key=api_key)
 
-    bible = read_file("GAME_BIBLE.md", "Magic-based semi-open world game where drawn strokes shape spells.")
+    bible = read_file(
+        "GAME_BIBLE.md",
+        "Magic-based semi-open world game where drawn strokes shape spells.",
+    )
     game_html = read_file("index.html")
+    if not game_html.strip():
+        raise RuntimeError("[File Error] index.html is missing or empty in the repository root.")
 
-    # 1. Director robot picks one small magic/world improvement
+    # 1. Director step
     director_prompt = f"""
 You are the Director Agent for a magic-based semi-open world game where players draw spells
 and small drawing traits (speed, corners, size, stroke length, position) change the spell.
@@ -51,16 +108,12 @@ Pick ONE small, concrete improvement for this cycle (for example: corner sharpne
 interactive world shrines/trees that react to spells, or new semi-open world zones).
 Keep it safe, self-contained in index.html, and under 150 words.
 """
-    director_resp = client.models.generate_content(
-        model=MODEL_ID,
-        contents=director_prompt,
-    )
-    task = (director_resp.text or "").strip()
-    print("Director task:", task)
+    task, director_model = generate_with_fallback(client, director_prompt, "Director")
+    print(f"[Director ({director_model})] Task: {task}")
 
-    time.sleep(12)  # Pause to respect free-tier per-minute limits
+    time.sleep(15)  # Pause to respect free-tier per-minute rate limits
 
-    # 2. Builder robot updates index.html with the single task
+    # 2. Builder step
     builder_prompt = f"""
 You are the Builder Agent. Update index.html to implement this single task:
 {task}
@@ -73,19 +126,28 @@ Return ONLY the complete updated index.html inside a single ```html code block. 
 Current index.html:
 {game_html}
 """
-    builder_resp = client.models.generate_content(
-        model=MODEL_ID,
-        contents=builder_prompt,
-    )
-    updated_html = extract_html(builder_resp.text or "")
+    raw_builder_output, builder_model = generate_with_fallback(client, builder_prompt, "Builder")
+    updated_html = extract_html(raw_builder_output)
 
     # Basic sanity check before overwriting
-    if "<canvas" in updated_html and "requestAnimationFrame" in updated_html and len(updated_html) > 500:
+    has_canvas = "<canvas" in updated_html.lower()
+    has_loop = "requestanimationframe" in updated_html.lower()
+    big_enough = len(updated_html) > 500
+
+    if has_canvas and has_loop and big_enough:
         write_file("index.html", updated_html)
-        print("Updated index.html successfully.")
+        print(f"[Success] Updated index.html using '{builder_model}' ({len(updated_html)} chars).")
     else:
-        print("Skipped update: generated HTML failed basic sanity check.")
+        raise RuntimeError(
+            f"[Validation Error] Builder output from '{builder_model}' failed sanity check "
+            f"(canvas={has_canvas}, loop={has_loop}, length={len(updated_html)}). "
+            "Leaving existing index.html untouched."
+        )
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        print(f"\n[Fatal] {exc}")
+        raise
