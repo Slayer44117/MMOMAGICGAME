@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Arcane Weave: Corner Sharpness Modulation</title>
+  <title>Arcane Weave: Resonant Elemental Shrines</title>
   <style>
     * {
       box-sizing: border-box;
@@ -54,21 +54,21 @@
       background: rgba(10, 16, 26, 0.92);
       border: 1px solid rgba(130, 180, 255, 0.28);
       border-radius: 10px;
-      padding: 14px 18px;
+      padding: 13px 17px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-      max-width: 440px;
+      max-width: 420px;
       pointer-events: auto;
     }
     .guide-card h1 {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 700;
       letter-spacing: 1px;
       color: #93c5fd;
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       text-transform: uppercase;
     }
     .guide-card h1 span {
@@ -80,10 +80,10 @@
       box-shadow: 0 0 10px #38bdf8;
     }
     .guide-card p {
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       line-height: 1.35;
       color: #cbd5e1;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .key-badge {
       display: inline-block;
@@ -91,29 +91,29 @@
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 4px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-family: monospace;
       color: #7dd3fc;
     }
     .rule-tag {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: #facc15;
       background: rgba(250, 204, 21, 0.1);
       border-left: 3px solid #facc15;
       padding: 4px 8px;
       border-radius: 0 4px 4px 0;
-      margin-top: 5px;
-      line-height: 1.45;
+      margin-top: 4px;
+      line-height: 1.4;
     }
     .mutation-tag {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: #e2e8f0;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 8px 10px;
+      padding: 6px 9px;
       border-radius: 6px;
-      margin-top: 7px;
-      line-height: 1.45;
+      margin-top: 6px;
+      line-height: 1.4;
     }
     .trait-highlight {
       font-weight: 700;
@@ -130,6 +130,48 @@
       background: rgba(192, 132, 252, 0.18);
     }
 
+    /* Elemental Attunement Selector */
+    .element-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      pointer-events: auto;
+    }
+    .element-btn {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #94a3b8;
+      transition: all 0.15s ease;
+    }
+    .element-btn.ignis.active {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+      color: #fca5a5;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+    }
+    .element-btn.aqua.active {
+      background: rgba(14, 165, 233, 0.25);
+      border-color: #0ea5e9;
+      color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.4);
+    }
+    .element-btn.fulgur.active {
+      background: rgba(234, 179, 8, 0.25);
+      border-color: #eab308;
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(234, 179, 8, 0.4);
+    }
+
     /* Live Spell Metrics Overlay */
     .metrics-panel {
       position: absolute;
@@ -138,10 +180,10 @@
       background: rgba(10, 16, 26, 0.94);
       border: 1px solid rgba(168, 85, 247, 0.35);
       border-radius: 10px;
-      padding: 14px 18px;
+      padding: 13px 17px;
       backdrop-filter: blur(8px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-      min-width: 330px;
+      min-width: 310px;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
     .metrics-panel.drawing {
@@ -160,16 +202,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
     .metrics-header h2 {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 1.2px;
       color: #cbd5e1;
     }
     .trait-badge {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       letter-spacing: 0.5px;
       padding: 2px 8px;
@@ -196,7 +238,7 @@
     .metrics-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       margin-bottom: 3px;
       color: #94a3b8;
     }
@@ -211,7 +253,7 @@
       background: rgba(255, 255, 255, 0.1);
       border-radius: 2px;
       overflow: hidden;
-      margin: 2px 0 6px 0;
+      margin: 2px 0 5px 0;
     }
     .meter-fill {
       height: 100%;
@@ -221,6 +263,119 @@
     }
     .meter-fill.sharp-fill {
       background: linear-gradient(90deg, #38bdf8, #67e8f9, #ffffff);
+    }
+
+    /* Mini-HUD: Resonant Elemental Shrines Tracker */
+    .shrine-tracker {
+      position: absolute;
+      top: 245px;
+      right: 18px;
+      background: rgba(10, 16, 26, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 11px 15px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.55);
+      width: 310px;
+      pointer-events: auto;
+    }
+    .shrine-tracker h3 {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: #93c5fd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .shrine-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      margin-bottom: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.74rem;
+      transition: all 0.2s ease;
+    }
+    .shrine-item:last-child {
+      margin-bottom: 0;
+    }
+    .shrine-item.active {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+    }
+    .shrine-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .shrine-icon {
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .shrine-name {
+      font-weight: 600;
+    }
+    .shrine-cond {
+      font-size: 0.68rem;
+      color: #94a3b8;
+    }
+    .shrine-status-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .status-dormant {
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .status-awakened {
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.2);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
+    }
+    .shrine-nav {
+      font-family: monospace;
+      font-size: 0.72rem;
+      color: #38bdf8;
+    }
+
+    /* Player Enhancement Aura Banner */
+    .aura-banner {
+      display: none;
+      margin-top: 8px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.73rem;
+      color: #e0f2fe;
+    }
+    .aura-banner.visible {
+      display: block;
+    }
+    .aura-timer-bar {
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .aura-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: #38bdf8;
+      transition: width 0.1s linear;
     }
 
     /* Bottom status banner */
@@ -241,6 +396,9 @@
       box-shadow: 0 4px 20px rgba(0,0,0,0.5);
       transition: all 0.25s ease;
       white-space: nowrap;
+      max-width: 85vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .status-toast.kinetic {
       border-color: #38bdf8;
@@ -251,6 +409,11 @@
       border-color: #c084fc;
       box-shadow: 0 0 18px rgba(192, 132, 252, 0.4);
       color: #e9d5ff;
+    }
+    .status-toast.resonance {
+      border-color: #facc15;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.5);
+      color: #fef08a;
     }
 
     /* Mode selector */
@@ -292,12 +455,19 @@
         <p><span class="key-badge">W</span> <span class="key-badge">A</span> <span class="key-badge">S</span> <span class="key-badge">D</span> to move mage.</p>
         <p>Hold <span class="key-badge">Right Mouse</span> or <span class="key-badge">Shift + Left Drag</span> to weave strokes.</p>
         <div class="rule-tag">
-          ✦ <b>Length</b> = Radius & Base Power | <b>Speed</b> = Cast Impulse
+          ✦ <b>Attunement:</b> <span class="key-badge">1</span> Ignis | <span class="key-badge">2</span> Aqua | <span class="key-badge">3</span> Fulgur
+        </div>
+        <div class="element-bar">
+          <button class="element-btn ignis" id="btnIgnis">♨ Ignis [1]</button>
+          <button class="element-btn aqua active" id="btnAqua">💧 Aqua [2]</button>
+          <button class="element-btn fulgur" id="btnFulgur">⚡ Fulgur [3]</button>
         </div>
         <div class="mutation-tag">
-          <b>Corner Sharpness Modulation (Angles &lt; 75°):</b><br>
-          • <span class="trait-highlight trait-smooth">Smooth Strokes (0–1 sharp corners):</span> <i>Piercing Wave</i> — Hyper-velocity cohesive wave with linear penetration that cuts through all targets with smooth luminous trails.<br>
-          • <span class="trait-highlight trait-jagged">Jagged Strokes (2+ sharp corners):</span> <i>Kinetic Cluster</i> — Unstable cluster with energetic fracture nodes (+1 per sharp corner). Splinters into ricocheting shrapnel bolts that home toward obstacles & enemies!
+          <b>Resonant Elemental Shrines (Active World Objects):</b><br>
+          • <b>Ignis Shrine:</b> Requires <i>Ignis</i> + <i>Jagged</i> (2+ corners &lt;75°)<br>
+          • <b>Aqua Shrine:</b> Requires <i>Aqua</i> + <i>Smooth</i> (0–1 corner)<br>
+          • <b>Fulgur Shrine:</b> Requires <i>Fulgur</i> + <i>Jagged</i> (2+ corners &lt;75°)<br>
+          Awakening unleashes an elemental shockwave clearing corruption & granting a stroke-enhancement aura!
         </div>
       </div>
 
@@ -332,7 +502,66 @@
         </div>
       </div>
 
-      <div class="status-toast" id="statusToast">Draw a stroke: Smooth (0–1 corners &lt;75°) casts Piercing Wave; Jagged (2+ corners) creates Kinetic Cluster with homing fracture shrapnel!</div>
+      <!-- Mini-HUD: Resonant Elemental Shrines -->
+      <div class="shrine-tracker" id="shrineTracker">
+        <h3>
+          <span>Resonant Shrines</span>
+          <span style="font-size: 0.68rem; color: #7dd3fc;" id="activeShrineCount">0/3 Awakened</span>
+        </h3>
+
+        <div class="shrine-item" id="trackerIgnis">
+          <div class="shrine-info">
+            <span class="shrine-icon" style="color: #ef4444;">♨</span>
+            <div>
+              <div class="shrine-name" style="color: #fca5a5;">Ignis Monolith</div>
+              <div class="shrine-cond">Ignis • Jagged (≥2)</div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <span class="shrine-status-tag status-dormant" id="tagIgnis">Dormant</span>
+            <div class="shrine-nav" id="navIgnis">---</div>
+          </div>
+        </div>
+
+        <div class="shrine-item" id="trackerAqua">
+          <div class="shrine-info">
+            <span class="shrine-icon" style="color: #0ea5e9;">💧</span>
+            <div>
+              <div class="shrine-name" style="color: #7dd3fc;">Aqua Monolith</div>
+              <div class="shrine-cond">Aqua • Smooth (≤1)</div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <span class="shrine-status-tag status-dormant" id="tagAqua">Dormant</span>
+            <div class="shrine-nav" id="navAqua">---</div>
+          </div>
+        </div>
+
+        <div class="shrine-item" id="trackerFulgur">
+          <div class="shrine-info">
+            <span class="shrine-icon" style="color: #eab308;">⚡</span>
+            <div>
+              <div class="shrine-name" style="color: #fef08a;">Fulgur Monolith</div>
+              <div class="shrine-cond">Fulgur • Jagged (≥2)</div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <span class="shrine-status-tag status-dormant" id="tagFulgur">Dormant</span>
+            <div class="shrine-nav" id="navFulgur">---</div>
+          </div>
+        </div>
+
+        <div class="aura-banner" id="auraBanner">
+          <div style="display: flex; justify-content: space-between; font-weight: 600;">
+            <span id="auraTitle">✦ Resonance Aura</span>
+            <span id="auraTimeText">25s</span>
+          </div>
+          <div style="font-size: 0.68rem; color: #bae6fd; margin-top: 1px;" id="auraDesc">+35% Projectile Speed & Astral Ribbon Trails</div>
+          <div class="aura-timer-bar"><div class="aura-timer-fill" id="auraTimerFill"></div></div>
+        </div>
+      </div>
+
+      <div class="status-toast" id="statusToast">Awaken Resonant Shrines across the map with matching elemental strokes & corner sharpness!</div>
 
       <div class="mode-switch">
         <button class="mode-btn active" id="btnRightDrag">Default (R-Click / Shift)</button>
@@ -388,21 +617,21 @@
         osc.start(now);
         osc.stop(now + 0.07);
       }
-      playCastSound(size, speed, isCluster) {
+      playCastSound(size, speed, isCluster, element = 'aqua') {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const baseFreq = Math.max(90, 420 - size * 4 + speed * 0.15);
+        let baseFreq = Math.max(90, 420 - size * 4 + speed * 0.15);
+        if (element === 'ignis') baseFreq *= 0.85;
+        if (element === 'fulgur') baseFreq *= 1.4;
 
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
 
         if (isCluster) {
-          // Kinetic cluster cast buzz
-          osc.type = 'sawtooth';
+          osc.type = element === 'fulgur' ? 'square' : 'sawtooth';
           osc.frequency.setValueAtTime(baseFreq * 2.6, now);
           osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.28);
         } else {
-          // Piercing wave swoosh
           osc.type = 'sine';
           osc.frequency.setValueAtTime(baseFreq * 1.5, now);
           osc.frequency.exponentialRampToValueAtTime(baseFreq * 3.2, now + 0.18);
@@ -480,6 +709,56 @@
         osc.start(now);
         osc.stop(now + 0.22);
       }
+      playShrineResonance() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.15);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.4);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.52);
+      }
+      playShrineAwaken() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Majestic multi-oscillator chord
+        const freqs = [220, 277.18, 329.63, 440, 659.25];
+        freqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.9);
+          gain.gain.setValueAtTime(0.08, now + idx * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + 1.25);
+        });
+      }
+      playCorruptionCleanse() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1200, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.18);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
     }
 
     const sound = new SoundEngine();
@@ -500,6 +779,50 @@
     const metricsPanel = document.getElementById('metricsPanel');
     const btnRightDrag = document.getElementById('btnRightDrag');
     const btnLeftDraw = document.getElementById('btnLeftDraw');
+
+    const btnIgnis = document.getElementById('btnIgnis');
+    const btnAqua = document.getElementById('btnAqua');
+    const btnFulgur = document.getElementById('btnFulgur');
+
+    const activeShrineCount = document.getElementById('activeShrineCount');
+    const tagIgnis = document.getElementById('tagIgnis');
+    const tagAqua = document.getElementById('tagAqua');
+    const tagFulgur = document.getElementById('tagFulgur');
+    const trackerIgnis = document.getElementById('trackerIgnis');
+    const trackerAqua = document.getElementById('trackerAqua');
+    const trackerFulgur = document.getElementById('trackerFulgur');
+    const navIgnis = document.getElementById('navIgnis');
+    const navAqua = document.getElementById('navAqua');
+    const navFulgur = document.getElementById('navFulgur');
+
+    const auraBanner = document.getElementById('auraBanner');
+    const auraTitle = document.getElementById('auraTitle');
+    const auraDesc = document.getElementById('auraDesc');
+    const auraTimeText = document.getElementById('auraTimeText');
+    const auraTimerFill = document.getElementById('auraTimerFill');
+
+    let currentElement = 'aqua'; // 'ignis', 'aqua', 'fulgur'
+
+    function setElement(el) {
+      currentElement = el;
+      btnIgnis.classList.toggle('active', el === 'ignis');
+      btnAqua.classList.toggle('active', el === 'aqua');
+      btnFulgur.classList.toggle('active', el === 'fulgur');
+      sound.playStrokeTick(el === 'ignis' ? 0.8 : (el === 'fulgur' ? 0.95 : 0.4));
+
+      statusToast.className = 'status-toast';
+      if (el === 'ignis') {
+        statusToast.textContent = '♨ Attuned to Ignis (Flame): Blazing kinetic heat and fiery piercing spears!';
+      } else if (el === 'aqua') {
+        statusToast.textContent = '💧 Attuned to Aqua (Tide): Fluid cohesive waves and hydro-crystalline bursts!';
+      } else {
+        statusToast.textContent = '⚡ Attuned to Fulgur (Storm): High-frequency lightning arcs and splintering volt cores!';
+      }
+    }
+
+    btnIgnis.addEventListener('click', () => setElement('ignis'));
+    btnAqua.addEventListener('click', () => setElement('aqua'));
+    btnFulgur.addEventListener('click', () => setElement('fulgur'));
 
     let alternateLeftClickDraw = false;
     btnRightDrag.addEventListener('click', () => {
@@ -539,8 +862,295 @@
 
     const obstacles = [];
     const trainingDummies = [];
+    const corruptionHazards = [];
+
+    // --- SELF-CONTAINED WORLD SHRINE CLASS ---
+    class WorldShrine {
+      constructor(options) {
+        this.id = options.id;
+        this.name = options.name;
+        this.element = options.element; // 'ignis', 'aqua', 'fulgur'
+        this.x = options.x;
+        this.y = options.y;
+        this.r = 44; // Monolith collision radius
+        this.requiredSharpness = options.requiredSharpness; // 'jagged' (>=2) or 'smooth' (<=1)
+        this.sharpnessThreshold = options.sharpnessThreshold; // 2 or 1
+        this.glyph = options.glyph; // '♨', '💧', '⚡'
+        this.themeColor = options.themeColor;
+        this.glowColor = options.glowColor;
+        this.accentColor = options.accentColor;
+
+        this.isActive = false;
+        this.activationAnim = 0;
+        this.pulsePhase = Math.random() * Math.PI * 2;
+        this.shockwaveRadius = 0;
+        this.shockwaveMaxRadius = 420;
+        this.isShockwaveActive = false;
+        this.shockwaveAlpha = 0;
+        this.spireHeight = 56;
+      }
+
+      update(dt) {
+        this.pulsePhase += this.isActive ? 0.05 : 0.025;
+
+        // Expanding elemental shockwave
+        if (this.isShockwaveActive) {
+          this.shockwaveRadius += 10.5;
+          this.shockwaveAlpha = Math.max(0, 1.0 - (this.shockwaveRadius / this.shockwaveMaxRadius));
+
+          // Clear nearby corruption hazards
+          for (let i = corruptionHazards.length - 1; i >= 0; i--) {
+            const hazard = corruptionHazards[i];
+            const dist = Math.hypot(hazard.x - this.x, hazard.y - this.y);
+            if (dist <= this.shockwaveRadius) {
+              sound.playCorruptionCleanse();
+              createCorruptionPurgeExplosion(hazard.x, hazard.y, this.element);
+              spawnDamagePopup(hazard.x, hazard.y - 12, 100, true, '✦ PURIFIED');
+              corruptionHazards.splice(i, 1);
+            }
+          }
+
+          if (this.shockwaveRadius >= this.shockwaveMaxRadius) {
+            this.isShockwaveActive = false;
+          }
+        }
+
+        // Active dormant ambient particles
+        if (this.isActive && Math.random() < 0.35) {
+          const a = Math.random() * Math.PI * 2;
+          const dist = Math.random() * 38;
+          particles.push({
+            x: this.x + Math.cos(a) * dist,
+            y: this.y + Math.sin(a) * dist,
+            vx: Math.cos(a) * 0.8,
+            vy: -1.2 - Math.random() * 1.5,
+            r: Math.random() * 3 + 1.5,
+            color: this.accentColor,
+            isCrystal: this.element !== 'aqua',
+            isRibbon: this.element === 'aqua',
+            life: 1.0,
+            decay: 0.025
+          });
+        }
+      }
+
+      checkProjectileCollision(projectile) {
+        const d = Math.hypot(projectile.x - this.x, projectile.y - this.y);
+        return d < projectile.r + this.r;
+      }
+
+      attemptAwaken(projectile) {
+        // If already active, trigger vibrant harmonic resonance
+        if (this.isActive) {
+          sound.playShrineResonance();
+          spawnDamagePopup(this.x, this.y - this.r - 18, 0, false, `✦ ${this.name.toUpperCase()} HARMONIZED`);
+          return true;
+        }
+
+        const elementMatches = projectile.element === this.element;
+        const sharpnessMatches = this.requiredSharpness === 'jagged'
+          ? projectile.sharpnessScore >= this.sharpnessThreshold
+          : projectile.sharpnessScore <= this.sharpnessThreshold;
+
+        if (elementMatches && sharpnessMatches) {
+          // Awakening criteria met!
+          this.awaken();
+          return true;
+        } else {
+          // Feedback popup if criteria not met
+          sound.playRicochetSound();
+          if (!elementMatches) {
+            spawnDamagePopup(this.x, this.y - this.r - 18, 0, false, `REQUIRES ${this.element.toUpperCase()} ELEMENT!`);
+          } else {
+            const req = this.requiredSharpness === 'jagged' ? 'JAGGED (≥2 CORNERS)' : 'SMOOTH (≤1 CORNER)';
+            spawnDamagePopup(this.x, this.y - this.r - 18, 0, false, `REQUIRES ${req}!`);
+          }
+          return false;
+        }
+      }
+
+      awaken() {
+        this.isActive = true;
+        this.isShockwaveActive = true;
+        this.shockwaveRadius = this.r;
+        this.shockwaveAlpha = 1.0;
+
+        sound.playShrineAwaken();
+
+        // Grant temporary stroke-enhancement aura to player
+        grantResonanceAura(this.element, this.name);
+
+        // Huge shockwave burst particles
+        for (let i = 0; i < 48; i++) {
+          const a = (i / 48) * Math.PI * 2;
+          const s = Math.random() * 6 + 4;
+          particles.push({
+            x: this.x,
+            y: this.y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            r: Math.random() * 4.5 + 2.5,
+            color: Math.random() > 0.4 ? this.accentColor : '#ffffff',
+            isCrystal: this.element !== 'aqua',
+            isRibbon: this.element === 'aqua',
+            rot: a,
+            rotSpeed: 0.2,
+            life: 1.0,
+            decay: 0.03
+          });
+        }
+
+        // Update Mini-HUD tracker
+        updateShrineMiniHud();
+
+        statusToast.className = 'status-toast resonance';
+        statusToast.textContent = `★ ${this.name.toUpperCase()} AWAKENED! Shockwave purged hazards & granted Resonance Aura!`;
+        spawnDamagePopup(this.x, this.y - this.r - 28, 500, true, `★ ${this.name.toUpperCase()} AWAKENED!`);
+      }
+
+      render(ctx) {
+        ctx.save();
+
+        // Ground resonance ring
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = this.isActive ? `${this.themeColor}1a` : 'rgba(15, 23, 42, 0.4)';
+        ctx.fill();
+        ctx.strokeStyle = this.isActive ? this.themeColor : 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = this.isActive ? 2.5 : 1.5;
+        ctx.stroke();
+
+        if (this.isActive) {
+          // Orbiting glyph runes
+          const count = 3;
+          for (let i = 0; i < count; i++) {
+            const rot = this.pulsePhase * 0.8 + (i * Math.PI * 2 / count);
+            const gx = this.x + Math.cos(rot) * (this.r * 1.35);
+            const gy = this.y + Math.sin(rot) * (this.r * 1.35);
+
+            ctx.fillStyle = this.accentColor;
+            ctx.shadowColor = this.accentColor;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(gx, gy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Base Monolith Stone Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(this.x + 8, this.y + 14, this.r * 1.15, this.r * 0.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ancient Monolith Stone Body (Hexagonal Pillar)
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        ctx.fillStyle = this.isActive ? '#111827' : '#1e293b';
+        ctx.strokeStyle = this.isActive ? this.themeColor : '#475569';
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const px = Math.cos(ang) * this.r;
+          const py = Math.sin(ang) * (this.r * 0.78);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner Core Glow
+        const pulse = 1.0 + Math.sin(this.pulsePhase) * (this.isActive ? 0.18 : 0.08);
+        ctx.fillStyle = this.isActive ? this.themeColor : '#334155';
+        ctx.shadowColor = this.isActive ? this.glowColor : 'transparent';
+        ctx.shadowBlur = this.isActive ? 25 : 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.r * 0.42 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Elemental Glyphs & Rune Markings
+        ctx.shadowBlur = this.isActive ? 16 : 0;
+        ctx.fillStyle = this.isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.4)';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.glyph, 0, 0);
+
+        ctx.restore();
+
+        // Shockwave Expansion Render
+        if (this.isShockwaveActive && this.shockwaveAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = this.shockwaveAlpha;
+          ctx.strokeStyle = this.accentColor;
+          ctx.lineWidth = 4;
+          ctx.shadowColor = this.glowColor;
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.shockwaveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, Math.max(0, this.shockwaveRadius - 12), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // --- SHRINE INSTANCES (3 ANCIENT STONE MONOLITHS ACROSS MAP) ---
+    const shrines = [
+      new WorldShrine({
+        id: 'ignis',
+        name: 'Ignis Monolith',
+        element: 'ignis',
+        x: 650,
+        y: 650,
+        requiredSharpness: 'jagged',
+        sharpnessThreshold: 2,
+        glyph: '♨',
+        themeColor: '#ef4444',
+        glowColor: '#f87171',
+        accentColor: '#fbbf24'
+      }),
+      new WorldShrine({
+        id: 'aqua',
+        name: 'Aqua Monolith',
+        element: 'aqua',
+        x: 1950,
+        y: 1950,
+        requiredSharpness: 'smooth',
+        sharpnessThreshold: 1,
+        glyph: '💧',
+        themeColor: '#0ea5e9',
+        glowColor: '#38bdf8',
+        accentColor: '#bae6fd'
+      }),
+      new WorldShrine({
+        id: 'fulgur',
+        name: 'Fulgur Monolith',
+        element: 'fulgur',
+        x: 1950,
+        y: 650,
+        requiredSharpness: 'jagged',
+        sharpnessThreshold: 2,
+        glyph: '⚡',
+        themeColor: '#eab308',
+        glowColor: '#fde047',
+        accentColor: '#ffffff'
+      })
+    ];
 
     function seedWorld() {
+      // Boundaries
       for (let i = 0; i < WORLD_SIZE; i += 70) {
         obstacles.push({ x: i, y: 35, r: 35, type: 'border_rock', color: '#1e293b' });
         obstacles.push({ x: i, y: WORLD_SIZE - 35, r: 35, type: 'border_rock', color: '#1e293b' });
@@ -557,11 +1167,23 @@
       };
       const rng = randomSeed(2026);
 
-      for (let i = 0; i < 50; i++) {
+      // Natural decorative monoliths & ancient trees
+      for (let i = 0; i < 48; i++) {
         const ox = 200 + rng() * (WORLD_SIZE - 400);
         const oy = 200 + rng() * (WORLD_SIZE - 400);
+
+        // Keep distance from shrines and center sanctuary
         const distToCenter = Math.hypot(ox - WORLD_SIZE / 2, oy - WORLD_SIZE / 2);
-        if (distToCenter < 190) continue;
+        if (distToCenter < 210) continue;
+
+        let nearShrine = false;
+        for (const sh of shrines) {
+          if (Math.hypot(ox - sh.x, oy - sh.y) < 180) {
+            nearShrine = true;
+            break;
+          }
+        }
+        if (nearShrine) continue;
 
         const isMonolith = rng() > 0.55;
         if (isMonolith) {
@@ -584,6 +1206,7 @@
         }
       }
 
+      // Sanctuary training dummies
       const dummyAngles = [0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75, Math.PI, Math.PI * 1.25, Math.PI * 1.5, Math.PI * 1.75];
       dummyAngles.forEach((angle, idx) => {
         const dist = 340;
@@ -597,8 +1220,37 @@
           pulse: idx
         });
       });
+
+      // Seed Corruption Hazards around each dormant shrine
+      shrines.forEach((sh, shIdx) => {
+        const count = 7;
+        for (let c = 0; c < count; c++) {
+          const ang = (c / count) * Math.PI * 2 + (rng() - 0.5) * 0.4;
+          const dist = 110 + rng() * 110;
+          corruptionHazards.push({
+            id: `corrupt_${shIdx}_${c}`,
+            shrineId: sh.id,
+            x: sh.x + Math.cos(ang) * dist,
+            y: sh.y + Math.sin(ang) * dist,
+            r: 18 + rng() * 6,
+            pulse: rng() * Math.PI * 2,
+            element: sh.element
+          });
+        }
+      });
     }
     seedWorld();
+
+    // Register shrine obstacles into obstacles array for movement collision
+    shrines.forEach(sh => {
+      obstacles.push({
+        x: sh.x,
+        y: sh.y,
+        r: sh.r,
+        type: 'shrine_base',
+        shrineRef: sh
+      });
+    });
 
     const groundDetails = [];
     for (let i = 0; i < 350; i++) {
@@ -622,8 +1274,63 @@
       r: 18,
       facingAngle: 0,
       castAnim: 0,
-      walkCycle: 0
+      walkCycle: 0,
+      aura: null // { element, name, timeLeft, maxTime }
     };
+
+    function grantResonanceAura(element, shrineName) {
+      player.aura = {
+        element: element,
+        name: shrineName,
+        timeLeft: 1800, // 30 seconds at 60fps
+        maxTime: 1800
+      };
+      auraBanner.classList.add('visible');
+      auraTitle.textContent = `✦ ${shrineName} Resonance Aura`;
+      auraDesc.textContent = `+35% Velocity & Radiant ${element.toUpperCase()} Astral Ribbons`;
+      updateAuraHud();
+    }
+
+    function updateAuraHud() {
+      if (!player.aura) {
+        auraBanner.classList.remove('visible');
+        return;
+      }
+      const secs = Math.ceil(player.aura.timeLeft / 60);
+      auraTimeText.textContent = `${secs}s`;
+      const pct = (player.aura.timeLeft / player.aura.maxTime) * 100;
+      auraTimerFill.style.width = `${pct}%`;
+
+      if (player.aura.element === 'ignis') {
+        auraTimerFill.style.background = '#ef4444';
+      } else if (player.aura.element === 'aqua') {
+        auraTimerFill.style.background = '#0ea5e9';
+      } else {
+        auraTimerFill.style.background = '#eab308';
+      }
+    }
+
+    function updateShrineMiniHud() {
+      let awakened = 0;
+      shrines.forEach(sh => {
+        if (sh.isActive) awakened++;
+      });
+      activeShrineCount.textContent = `${awakened}/3 Awakened`;
+
+      shrines.forEach(sh => {
+        const tag = sh.id === 'ignis' ? tagIgnis : (sh.id === 'aqua' ? tagAqua : tagFulgur);
+        const tracker = sh.id === 'ignis' ? trackerIgnis : (sh.id === 'aqua' ? trackerAqua : trackerFulgur);
+        if (sh.isActive) {
+          tag.className = 'shrine-status-tag status-awakened';
+          tag.textContent = 'Awakened';
+          tracker.classList.add('active');
+        } else {
+          tag.className = 'shrine-status-tag status-dormant';
+          tag.textContent = 'Dormant';
+          tracker.classList.remove('active');
+        }
+      });
+    }
 
     const keys = {
       KeyW: false, KeyA: false, KeyS: false, KeyD: false,
@@ -633,6 +1340,9 @@
 
     window.addEventListener('keydown', (e) => {
       if (keys.hasOwnProperty(e.code)) keys[e.code] = true;
+      if (e.code === 'Digit1') setElement('ignis');
+      if (e.code === 'Digit2') setElement('aqua');
+      if (e.code === 'Digit3') setElement('fulgur');
       sound.init();
     });
     window.addEventListener('keyup', (e) => {
@@ -738,16 +1448,11 @@
       sound.playStrokeTick(0.2);
     }
 
-    // --- ANGLE-DETECTION PASS (VERTEX SHARPNESS ANGLES < 75°) ---
-    // Measures the internal angle between incoming vector (P_{i-1} -> P_i) and outgoing vector (P_i -> P_{i+1}).
-    // Vertex angle theta = arccos( (v_in · v_out) / (|v_in| |v_out|) )
-    // When theta < 75°, it signifies a sharp acute corner/hairpin turn.
     function analyzeStrokeSharpness(points) {
       if (!points || points.length < 3) {
         return { count: 0, corners: [] };
       }
 
-      // Resample stroke at uniform distance intervals to avoid sampling noise
       const stepDist = 14;
       const resampled = [{ x: points[0].x, y: points[0].y }];
       let accDist = 0;
@@ -776,14 +1481,12 @@
       }
 
       const corners = [];
-      const sharpAngleThresholdRad = 75 * (Math.PI / 180); // Sharp corners have vertex angle < 75°
+      const sharpAngleThresholdRad = 75 * (Math.PI / 180);
       let lastCornerIdx = -999;
 
       for (let i = 1; i < resampled.length - 1; i++) {
-        // Incoming vector from P_{i-1} to P_i
         const vInX = resampled[i].x - resampled[i - 1].x;
         const vInY = resampled[i].y - resampled[i - 1].y;
-        // Outgoing vector from P_i to P_{i+1}
         const vOutX = resampled[i + 1].x - resampled[i].x;
         const vOutY = resampled[i + 1].y - resampled[i].y;
 
@@ -791,15 +1494,11 @@
         const lenOut = Math.hypot(vOutX, vOutY);
         if (lenIn < 1e-4 || lenOut < 1e-4) continue;
 
-        // Angle between incoming backward vector (P_i -> P_{i-1}) and outgoing vector (P_i -> P_{i+1})
-        // Vector pointing back: -vInX, -vInY
-        // Vector pointing forward: vOutX, vOutY
         const dot = (-vInX * vOutX + -vInY * vOutY) / (lenIn * lenOut);
         const clampedDot = Math.max(-1, Math.min(1, dot));
-        const vertexAngle = Math.acos(clampedDot); // 0 = complete reverse/hairpin, PI = straight continuation
+        const vertexAngle = Math.acos(clampedDot);
 
         if (vertexAngle < sharpAngleThresholdRad) {
-          // Prevent adjacent duplicate detections
           if (i - lastCornerIdx >= 2) {
             lastCornerIdx = i;
             const deg = Math.round(vertexAngle * (180 / Math.PI));
@@ -835,14 +1534,12 @@
           gesture.lastTickLength = gesture.totalLength;
         }
 
-        // Live Sharpness Analysis
         if (gesture.points.length >= 4) {
           const analysis = analyzeStrokeSharpness(gesture.points);
           gesture.detectedCorners = analysis.corners;
           const sharpness = analysis.count;
           gesture.sharpnessScore = sharpness;
 
-          // Corner snap feedback when new sharp angle (<75°) is detected
           if (sharpness > gesture.lastCornerCount) {
             const newest = analysis.corners[analysis.corners.length - 1];
             spawnAcuteCornerFlare(newest.x, newest.y, newest.vertexAngleDeg, 6);
@@ -853,14 +1550,13 @@
           valSharpness.textContent = `${sharpness} corner${sharpness === 1 ? '' : 's'} (<75°)`;
           meterSharpness.style.width = `${Math.min(100, (sharpness / 3) * 100)}%`;
 
-          // Live HUD feedback displaying the detected shape trait
           if (sharpness >= 2) {
             badgeTrait.className = 'trait-badge jagged';
             badgeTrait.textContent = 'Kinetic Cluster';
             metricsPanel.classList.add('trait-kinetic');
             metricsPanel.classList.remove('trait-pierce');
-            valState.textContent = `Kinetic Cluster (${sharpness} Fracture Nodes)`;
-            valState.style.color = '#38bdf8';
+            valState.textContent = `Kinetic Cluster (${sharpness} Nodes)`;
+            valState.style.color = currentElement === 'ignis' ? '#f87171' : (currentElement === 'fulgur' ? '#fde047' : '#38bdf8');
           } else {
             badgeTrait.className = 'trait-badge smooth';
             badgeTrait.textContent = 'Piercing Wave';
@@ -890,34 +1586,35 @@
         return;
       }
 
-      // Finalized stroke sharpness evaluation pass
       const analysis = analyzeStrokeSharpness(gesture.points);
       const sharpnessScore = analysis.count;
       gesture.detectedCorners = analysis.corners;
       gesture.sharpnessScore = sharpnessScore;
 
       const baseRadius = Math.min(52, Math.max(12, 12 + (length / 850) * 36));
-      const baseVelocity = Math.min(22.0, Math.max(6.0, 6.0 + (speed / 1200) * 14));
+      let baseVelocity = Math.min(22.0, Math.max(6.0, 6.0 + (speed / 1200) * 14));
 
-      // Cast modulated spell based on sharp corner count
-      castModulatedSpell(baseRadius, baseVelocity, length, speed, sharpnessScore, analysis.corners);
+      // Apply stroke-enhancement aura speed multiplier if active
+      if (player.aura) {
+        baseVelocity *= 1.35;
+      }
 
-      // Trigger flares on detected sharp corners
+      castModulatedSpell(baseRadius, baseVelocity, length, speed, sharpnessScore, analysis.corners, currentElement);
+
       for (const corner of analysis.corners) {
         spawnAcuteCornerFlare(corner.x, corner.y, corner.vertexAngleDeg, 5);
       }
 
-      // Visual HUD & Status feedback
       if (sharpnessScore >= 2) {
         badgeTrait.className = 'trait-badge jagged';
         badgeTrait.textContent = 'Kinetic Cluster';
         statusToast.className = 'status-toast kinetic';
-        statusToast.textContent = `✦ Kinetic Cluster (${sharpnessScore} sharp corners <75°): Unstable core with ${sharpnessScore} fracture nodes splintering into homing shrapnel!`;
+        statusToast.textContent = `✦ [${currentElement.toUpperCase()}] Kinetic Cluster (${sharpnessScore} corners <75°): Unstable core splintering into homing shrapnel!`;
       } else {
         badgeTrait.className = 'trait-badge smooth';
         badgeTrait.textContent = 'Piercing Wave';
         statusToast.className = 'status-toast pierce';
-        statusToast.textContent = `○ Focused Piercing Wave (${sharpnessScore} corner): Hyper-velocity linear penetration slicing through all targets!`;
+        statusToast.textContent = `○ [${currentElement.toUpperCase()}] Piercing Wave (${sharpnessScore} corner): Hyper-velocity linear penetration slicing through targets!`;
       }
 
       setTimeout(() => {
@@ -925,31 +1622,36 @@
       }, 400);
     }
 
-    // --- SPELL ENTITIES, PARTICLES & HOMING SHRAPNEL SYSTEM ---
+    // --- SPELL ENTITIES & HOMING SHRAPNEL SYSTEM ---
     const activeSpells = [];
     const activeShrapnelBolts = [];
     const particles = [];
     const acuteCornerFlares = [];
     const damagePopups = [];
 
-    // --- MODULATED SPELL CAST FACTORY ---
-    function castModulatedSpell(radius, baseVelocity, strokeLength, drawingSpeed, sharpnessScore, corners) {
+    function getElementColors(el) {
+      if (el === 'ignis') {
+        return { primary: '#ef4444', secondary: '#f97316', accent: '#fde047', core: '#ffffff' };
+      } else if (el === 'fulgur') {
+        return { primary: '#eab308', secondary: '#a855f7', accent: '#ffffff', core: '#fef08a' };
+      }
+      return { primary: '#0ea5e9', secondary: '#38bdf8', accent: '#c084fc', core: '#ffffff' };
+    }
+
+    function castModulatedSpell(radius, baseVelocity, strokeLength, drawingSpeed, sharpnessScore, corners, element) {
       player.castAnim = 1.0;
 
       const dx = mousePos.worldX - player.x;
       const dy = mousePos.worldY - player.y;
       const angle = Math.atan2(dy, dx);
-
       const isKineticCluster = sharpnessScore >= 2;
+      const colors = getElementColors(element);
 
       if (!isKineticCluster) {
-        // SMOOTH STROKE (0–1 sharp corners): Focused Piercing Wave
-        // - Higher base velocity
-        // - Smooth trail particles
-        // - Linear penetration (cuts through multiple enemies without terminating)
-        const waveSpeed = baseVelocity * 1.65; // High velocity
+        const waveSpeed = baseVelocity * 1.65;
         const spell = {
           type: 'piercing_wave',
+          element: element,
           x: player.x + Math.cos(angle) * (player.r + radius * 0.4),
           y: player.y + Math.sin(angle) * (player.r + radius * 0.4),
           vx: Math.cos(angle) * waveSpeed,
@@ -959,17 +1661,17 @@
           sharpnessScore: sharpnessScore,
           life: 0,
           maxLife: 260,
-          penetrationCount: 6, // Pierces cleanly through enemies
+          penetrationCount: 6,
           trailTimer: 0,
           rotation: angle,
           pulsePhase: 0,
           hitTargets: new Set()
         };
         activeSpells.push(spell);
-        sound.playCastSound(radius, waveSpeed, false);
+        sound.playCastSound(radius, waveSpeed, false, element);
 
-        // Luminous smooth muzzle release
-        for (let i = 0; i < 22; i++) {
+        const muzzleCount = player.aura ? 36 : 22;
+        for (let i = 0; i < muzzleCount; i++) {
           const spread = angle + (Math.random() - 0.5) * 0.8;
           const pSpeed = Math.random() * 5 + 3;
           particles.push({
@@ -978,22 +1680,19 @@
             vx: Math.cos(spread) * pSpeed + player.vx * 0.2,
             vy: Math.sin(spread) * pSpeed + player.vy * 0.2,
             r: Math.random() * 3.5 + 2,
-            color: '#c084fc',
+            color: colors.primary,
             isRibbon: true,
             life: 1.0,
             decay: 0.04
           });
         }
       } else {
-        // JAGGED STROKE (2+ sharp corners): Unstable Kinetic Cluster
-        // - Converts spell into unstable cluster
-        // - Each detected sharp corner adds an energetic fracture node
-        // - On cast and impact, splinters into ricocheting shrapnel bolts that seek nearby obstacles or enemies!
         const clusterSpeed = baseVelocity * 1.15;
-        const fractureNodesCount = sharpnessScore; // 1 energetic fracture node per sharp corner detected
+        const fractureNodesCount = sharpnessScore;
 
         const spell = {
           type: 'kinetic_cluster',
+          element: element,
           x: player.x + Math.cos(angle) * (player.r + radius * 0.4),
           y: player.y + Math.sin(angle) * (player.r + radius * 0.4),
           vx: Math.cos(angle) * clusterSpeed,
@@ -1010,16 +1709,15 @@
           hitTargets: new Set()
         };
         activeSpells.push(spell);
-        sound.playCastSound(radius, clusterSpeed, true);
+        sound.playCastSound(radius, clusterSpeed, true, element);
 
-        // Immediate cast fracture splinter discharge: each sharp corner releases an initial seeking bolt!
         for (let f = 0; f < fractureNodesCount; f++) {
           const castSplinterAngle = angle + (Math.random() - 0.5) * 1.2;
-          spawnHomingShrapnelBolt(spell.x, spell.y, castSplinterAngle, 11 + Math.random() * 4, radius, sharpnessScore);
+          spawnHomingShrapnelBolt(spell.x, spell.y, castSplinterAngle, 11 + Math.random() * 4, radius, sharpnessScore, element);
         }
 
-        // Crystalline fracture muzzle sparks
-        for (let i = 0; i < 26; i++) {
+        const sparkCount = player.aura ? 40 : 26;
+        for (let i = 0; i < sparkCount; i++) {
           const spread = angle + (Math.random() - 0.5) * 1.5;
           const pSpeed = Math.random() * 6 + 2;
           particles.push({
@@ -1028,7 +1726,7 @@
             vx: Math.cos(spread) * pSpeed,
             vy: Math.sin(spread) * pSpeed,
             r: Math.random() * 4 + 2,
-            color: Math.random() > 0.4 ? '#38bdf8' : '#ffffff',
+            color: Math.random() > 0.4 ? colors.primary : colors.accent,
             isCrystal: true,
             rot: Math.random() * Math.PI * 2,
             rotSpeed: 0.3,
@@ -1039,22 +1737,20 @@
       }
     }
 
-    // --- UNSTABLE KINETIC CLUSTER SHATTER: HOMING RICOCHET SHRAPNEL ---
-    function triggerClusterFracture(originX, originY, baseRadius, inVx, inVy, fractureNodesCount) {
+    function triggerClusterFracture(originX, originY, baseRadius, inVx, inVy, fractureNodesCount, element) {
       sound.playFractureBurst();
 
-      // Shrapnel count directly scales with detected sharp corner fracture nodes
       const shrapnelCount = Math.max(10, Math.min(32, fractureNodesCount * 6));
       const baseAngle = Math.atan2(inVy, inVx);
       const angleStep = (Math.PI * 2) / shrapnelCount;
+      const colors = getElementColors(element);
 
       for (let i = 0; i < shrapnelCount; i++) {
         const scatterAngle = baseAngle + i * angleStep + (Math.random() - 0.5) * 0.4;
-        const shardSpeed = 10.5 + Math.random() * 6.5;
-        spawnHomingShrapnelBolt(originX, originY, scatterAngle, shardSpeed, baseRadius, fractureNodesCount);
+        const shardSpeed = (10.5 + Math.random() * 6.5) * (player.aura ? 1.25 : 1.0);
+        spawnHomingShrapnelBolt(originX, originY, scatterAngle, shardSpeed, baseRadius, fractureNodesCount, element);
       }
 
-      // Shrapnel sparkle explosion ring
       for (let j = 0; j < 24; j++) {
         const a = Math.random() * Math.PI * 2;
         const s = Math.random() * 7 + 2.5;
@@ -1064,7 +1760,7 @@
           vx: Math.cos(a) * s,
           vy: Math.sin(a) * s,
           r: Math.random() * 4 + 2,
-          color: Math.random() > 0.35 ? '#67e8f9' : '#ffffff',
+          color: Math.random() > 0.35 ? colors.primary : colors.accent,
           isCrystal: true,
           rot: Math.random() * Math.PI,
           rotSpeed: 0.35,
@@ -1079,33 +1775,32 @@
         isRing: true,
         r: 6,
         maxR: baseRadius * 2.4,
-        color: 'rgba(56, 189, 248, 0.9)',
+        color: colors.primary,
         life: 1.0,
         decay: 0.045
       });
     }
 
-    // --- HOMING RICOCHETING SHRAPNEL BOLT FACTORY ---
-    function spawnHomingShrapnelBolt(x, y, angle, speed, baseRadius, fractureNodesCount) {
+    function spawnHomingShrapnelBolt(x, y, angle, speed, baseRadius, fractureNodesCount, element) {
       activeShrapnelBolts.push({
         x: x,
         y: y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         r: 5.5,
+        element: element,
         baseSpeed: speed,
         maxSpeed: speed * 1.35,
         life: 0,
         maxLife: 155,
         bounces: 0,
-        maxBounces: 3, // Ricochets multiple times off geometry
+        maxBounces: 3,
         trailTimer: 0,
         damage: 15 + baseRadius * 0.4 + fractureNodesCount * 4.0,
         hitTargets: new Set()
       });
     }
 
-    // Sharp corner visual flare emitter
     function spawnAcuteCornerFlare(screenX, screenY, angleDeg = 60, burstCount = 5) {
       acuteCornerFlares.push({
         x: screenX,
@@ -1137,9 +1832,10 @@
       }
     }
 
-    function createSpellExplosion(x, y, radius, isKineticCluster) {
+    function createSpellExplosion(x, y, radius, isKineticCluster, element = 'aqua') {
       sound.playHitSound(radius > 26);
       const count = Math.floor(18 + radius * 0.65);
+      const colors = getElementColors(element);
 
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -1151,8 +1847,8 @@
           vy: Math.sin(angle) * force,
           r: Math.random() * (radius * 0.14) + 1.5,
           color: isKineticCluster
-            ? (Math.random() > 0.5 ? '#67e8f9' : '#ffffff')
-            : (Math.random() > 0.5 ? '#c084fc' : '#f472b6'),
+            ? (Math.random() > 0.5 ? colors.primary : colors.accent)
+            : (Math.random() > 0.5 ? colors.secondary : '#ffffff'),
           isCrystal: isKineticCluster,
           isRibbon: !isKineticCluster,
           rot: Math.random() * Math.PI * 2,
@@ -1168,21 +1864,51 @@
         isRing: true,
         r: 6,
         maxR: radius * 2.2,
-        color: isKineticCluster ? 'rgba(56, 189, 248, 0.85)' : 'rgba(192, 132, 252, 0.85)',
+        color: colors.primary,
         life: 1.0,
         decay: 0.045
       });
     }
 
+    function createCorruptionPurgeExplosion(x, y, element) {
+      const colors = getElementColors(element);
+      for (let i = 0; i < 20; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = Math.random() * 5 + 2;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          r: Math.random() * 3.5 + 2,
+          color: Math.random() > 0.4 ? colors.accent : '#ffffff',
+          isCrystal: true,
+          rot: a,
+          rotSpeed: 0.2,
+          life: 0.9,
+          decay: 0.04
+        });
+      }
+    }
+
     function spawnDamagePopup(x, y, amount, isCritical, tag = '') {
+      let color = '#7dd3fc';
+      if (tag.includes('IGNIS')) color = '#f87171';
+      else if (tag.includes('FULGUR')) color = '#facc15';
+      else if (tag.includes('AQUA')) color = '#38bdf8';
+      else if (tag.includes('SHRAPNEL')) color = '#67e8f9';
+      else if (tag.includes('PIERCE')) color = '#c084fc';
+      else if (tag.includes('AWAKENED') || tag.includes('PURIFIED')) color = '#4ade80';
+      else if (tag.includes('REQUIRES') || tag.includes('WRONG')) color = '#f87171';
+
       damagePopups.push({
         x,
         y,
-        text: Math.round(amount).toString() + (tag ? ` ${tag}` : ''),
+        text: (amount > 0 ? Math.round(amount).toString() + ' ' : '') + tag,
         life: 1.0,
         vy: -1.7,
-        color: tag.includes('SHRAPNEL') ? '#38bdf8' : (tag.includes('PIERCE') ? '#c084fc' : (isCritical ? '#facc15' : '#7dd3fc')),
-        size: isCritical ? 20 : 16
+        color: color,
+        size: isCritical ? 20 : 15
       });
     }
 
@@ -1190,7 +1916,7 @@
     let lastTimestamp = performance.now();
 
     function update(dt) {
-      // 1. Player Movement
+      // 1. Player Movement & Enhancement Aura
       let moveX = 0;
       let moveY = 0;
 
@@ -1236,13 +1962,58 @@
       if (Math.hypot(player.vx, player.vy) > 0.2) player.walkCycle += 0.25;
       if (player.castAnim > 0) player.castAnim = Math.max(0, player.castAnim - 0.05);
 
+      // Player Aura Duration & Trail Sparkle
+      if (player.aura) {
+        player.aura.timeLeft--;
+        if (player.aura.timeLeft <= 0) {
+          player.aura = null;
+        }
+        updateAuraHud();
+
+        // Bonus trail particles from active enhancement aura
+        if (Math.random() < 0.6) {
+          const auraColors = getElementColors(player.aura.element);
+          particles.push({
+            x: player.x + (Math.random() - 0.5) * 20,
+            y: player.y + (Math.random() - 0.5) * 20,
+            vx: -player.vx * 0.3 + (Math.random() - 0.5) * 1.0,
+            vy: -player.vy * 0.3 + (Math.random() - 0.5) * 1.0,
+            r: Math.random() * 3.2 + 1.5,
+            color: Math.random() > 0.5 ? auraColors.primary : auraColors.accent,
+            isRibbon: true,
+            life: 0.85,
+            decay: 0.035
+          });
+        }
+      }
+
       // 2. Camera Lerp
       camera.targetX = player.x;
       camera.targetY = player.y;
       camera.x += (camera.targetX - camera.x) * 0.1;
       camera.y += (camera.targetY - camera.y) * 0.1;
 
-      // 3. Active Spells Update (Piercing Wave vs Kinetic Cluster)
+      // 3. Update Shrines & Corruption Hazards
+      for (const sh of shrines) {
+        sh.update(dt);
+      }
+      for (const hz of corruptionHazards) {
+        hz.pulse += 0.05;
+      }
+
+      // Update Navigation Pointers in Mini-HUD
+      shrines.forEach(sh => {
+        const navEl = sh.id === 'ignis' ? navIgnis : (sh.id === 'aqua' ? navAqua : navFulgur);
+        const dx = sh.x - player.x;
+        const dy = sh.y - player.y;
+        const dist = Math.round(Math.hypot(dx, dy));
+        const ang = Math.atan2(dy, dx);
+        const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+        const octant = Math.round(ang / (Math.PI / 4) + 8) % 8;
+        navEl.textContent = `${dist}px ${arrows[octant]}`;
+      });
+
+      // 4. Active Spells Update & Resonant Shrine Interaction
       for (let i = activeSpells.length - 1; i >= 0; i--) {
         const spell = activeSpells[i];
         spell.x += spell.vx;
@@ -1252,124 +2023,81 @@
         spell.trailTimer++;
 
         let terminateSpell = false;
+        const colors = getElementColors(spell.element);
 
-        if (spell.type === 'piercing_wave') {
-          // Focused Piercing Wave: Linear penetration with smooth trail particles
-          // Emitting cohesive aerodynamic wake
-          if (spell.trailTimer % 2 === 0) {
-            // Forward/side crest ripples
-            const perpAngle = Math.atan2(spell.vy, spell.vx) + Math.PI / 2;
-            const crestW = spell.r * 1.35;
-            for (let c = -1; c <= 1; c += 2) {
-              const rx = spell.x + Math.cos(perpAngle) * (crestW * 0.6 * c);
-              const ry = spell.y + Math.sin(perpAngle) * (crestW * 0.6 * c);
+        // Check collision against Resonant Shrines
+        for (const sh of shrines) {
+          if (sh.checkProjectileCollision(spell)) {
+            sh.attemptAwaken(spell);
+            createSpellExplosion(spell.x, spell.y, spell.r, spell.type === 'kinetic_cluster', spell.element);
+            terminateSpell = true;
+            break;
+          }
+        }
+
+        if (!terminateSpell) {
+          if (spell.type === 'piercing_wave') {
+            if (spell.trailTimer % 2 === 0) {
+              const perpAngle = Math.atan2(spell.vy, spell.vx) + Math.PI / 2;
+              const crestW = spell.r * 1.35;
+              for (let c = -1; c <= 1; c += 2) {
+                const rx = spell.x + Math.cos(perpAngle) * (crestW * 0.6 * c);
+                const ry = spell.y + Math.sin(perpAngle) * (crestW * 0.6 * c);
+                particles.push({
+                  x: rx,
+                  y: ry,
+                  vx: -spell.vx * 0.06 + Math.cos(perpAngle) * c * 0.8,
+                  vy: -spell.vy * 0.06 + Math.sin(perpAngle) * c * 0.8,
+                  r: Math.max(3, spell.r * 0.35),
+                  color: colors.primary,
+                  isRibbon: true,
+                  life: 0.95,
+                  decay: 0.035
+                });
+              }
               particles.push({
-                x: rx,
-                y: ry,
-                vx: -spell.vx * 0.06 + Math.cos(perpAngle) * c * 0.8,
-                vy: -spell.vy * 0.06 + Math.sin(perpAngle) * c * 0.8,
-                r: Math.max(3, spell.r * 0.35),
-                color: '#c084fc',
+                x: spell.x,
+                y: spell.y,
+                vx: -spell.vx * 0.1,
+                vy: -spell.vy * 0.1,
+                r: spell.r * 0.45,
+                color: colors.accent,
                 isRibbon: true,
-                life: 0.95,
-                decay: 0.035
+                life: 0.85,
+                decay: 0.04
               });
             }
-            // Central wake
-            particles.push({
-              x: spell.x,
-              y: spell.y,
-              vx: -spell.vx * 0.1,
-              vy: -spell.vy * 0.1,
-              r: spell.r * 0.45,
-              color: '#f472b6',
-              isRibbon: true,
-              life: 0.85,
-              decay: 0.04
-            });
-          }
 
-          // Enemy collision with linear penetration (cuts through without terminating)
-          for (const dummy of trainingDummies) {
-            const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
-            if (d < spell.r + dummy.r) {
-              if (!spell.hitTargets.has(dummy.id)) {
-                spell.hitTargets.add(dummy.id);
-                dummy.hitFlash = 1.0;
-                const waveDmg = spell.r * 2.3 + spell.speed * 2.5;
-                spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, waveDmg, true, '○ PIERCING WAVE');
-                sound.playPierceSound();
+            // Training dummies penetration
+            for (const dummy of trainingDummies) {
+              const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
+              if (d < spell.r + dummy.r) {
+                if (!spell.hitTargets.has(dummy.id)) {
+                  spell.hitTargets.add(dummy.id);
+                  dummy.hitFlash = 1.0;
+                  const waveDmg = spell.r * 2.3 + spell.speed * 2.5;
+                  spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, waveDmg, true, `○ [${spell.element.toUpperCase()}] PIERCE`);
+                  sound.playPierceSound();
+                  createSpellExplosion(dummy.x, dummy.y, spell.r * 0.65, false, spell.element);
 
-                // Piercing shock flare
-                createSpellExplosion(dummy.x, dummy.y, spell.r * 0.65, false);
-
-                spell.penetrationCount--;
-                if (spell.penetrationCount <= 0) {
-                  terminateSpell = true;
-                  break;
+                  spell.penetrationCount--;
+                  if (spell.penetrationCount <= 0) {
+                    terminateSpell = true;
+                    break;
+                  }
                 }
               }
             }
-          }
 
-          // Boundary collision
-          if (spell.x < spell.r || spell.x > WORLD_SIZE - spell.r || spell.y < spell.r || spell.y > WORLD_SIZE - spell.r) {
-            terminateSpell = true;
-          }
-
-          // Obstacle collision
-          if (!terminateSpell) {
-            for (const obs of obstacles) {
-              const d = Math.hypot(spell.x - obs.x, spell.y - obs.y);
-              if (d < spell.r + obs.r) {
-                terminateSpell = true;
-                break;
-              }
-            }
-          }
-
-          if (terminateSpell || spell.life >= spell.maxLife) {
-            createSpellExplosion(spell.x, spell.y, spell.r, false);
-            activeSpells.splice(i, 1);
-          }
-
-        } else if (spell.type === 'kinetic_cluster') {
-          // Unstable Kinetic Cluster: Unstable core with fracture nodes
-          // Sharp, erratic jagged trails
-          const perpAngle = Math.atan2(spell.vy, spell.vx) + Math.PI / 2;
-          const zigzag = (spell.trailTimer % 2 === 0 ? 1 : -1) * (spell.r * 0.75);
-          particles.push({
-            x: spell.x + Math.cos(perpAngle) * zigzag,
-            y: spell.y + Math.sin(perpAngle) * zigzag,
-            vx: -spell.vx * 0.12 + (Math.random() - 0.5) * 1.5,
-            vy: -spell.vy * 0.12 + (Math.random() - 0.5) * 1.5,
-            r: Math.max(2.5, spell.r * 0.28),
-            color: Math.random() > 0.4 ? '#67e8f9' : '#ffffff',
-            isCrystal: true,
-            rot: spell.pulsePhase,
-            rotSpeed: 0.35,
-            life: 0.8,
-            decay: 0.05
-          });
-
-          // Impact on enemy
-          for (const dummy of trainingDummies) {
-            const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
-            if (d < spell.r + dummy.r) {
-              dummy.hitFlash = 1.0;
-              const directDmg = spell.r * 2.1 + spell.speed * 2.0;
-              spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, directDmg, true, '✦ CLUSTER IMPACT');
-              terminateSpell = true;
-              break;
-            }
-          }
-
-          // Boundary or obstacle collision
-          if (!terminateSpell) {
+            // Boundary
             if (spell.x < spell.r || spell.x > WORLD_SIZE - spell.r || spell.y < spell.r || spell.y > WORLD_SIZE - spell.r) {
               terminateSpell = true;
-            } else {
+            }
+
+            // Obstacles
+            if (!terminateSpell) {
               for (const obs of obstacles) {
+                if (obs.type === 'shrine_base') continue; // Handled above
                 const d = Math.hypot(spell.x - obs.x, spell.y - obs.y);
                 if (d < spell.r + obs.r) {
                   terminateSpell = true;
@@ -1377,54 +2105,108 @@
                 }
               }
             }
-          }
 
-          // On cast/impact/expiration: projectile splinters into ricocheting shrapnel bolts that seek nearby obstacles or enemies!
-          if (terminateSpell || spell.life >= spell.maxLife) {
-            createSpellExplosion(spell.x, spell.y, spell.r, true);
-            triggerClusterFracture(spell.x, spell.y, spell.r, spell.vx, spell.vy, spell.fractureNodesCount);
-            activeSpells.splice(i, 1);
+            if (terminateSpell || spell.life >= spell.maxLife) {
+              createSpellExplosion(spell.x, spell.y, spell.r, false, spell.element);
+              activeSpells.splice(i, 1);
+            }
+
+          } else if (spell.type === 'kinetic_cluster') {
+            const perpAngle = Math.atan2(spell.vy, spell.vx) + Math.PI / 2;
+            const zigzag = (spell.trailTimer % 2 === 0 ? 1 : -1) * (spell.r * 0.75);
+            particles.push({
+              x: spell.x + Math.cos(perpAngle) * zigzag,
+              y: spell.y + Math.sin(perpAngle) * zigzag,
+              vx: -spell.vx * 0.12 + (Math.random() - 0.5) * 1.5,
+              vy: -spell.vy * 0.12 + (Math.random() - 0.5) * 1.5,
+              r: Math.max(2.5, spell.r * 0.28),
+              color: Math.random() > 0.4 ? colors.primary : colors.accent,
+              isCrystal: true,
+              rot: spell.pulsePhase,
+              rotSpeed: 0.35,
+              life: 0.8,
+              decay: 0.05
+            });
+
+            for (const dummy of trainingDummies) {
+              const d = Math.hypot(spell.x - dummy.x, spell.y - dummy.y);
+              if (d < spell.r + dummy.r) {
+                dummy.hitFlash = 1.0;
+                const directDmg = spell.r * 2.1 + spell.speed * 2.0;
+                spawnDamagePopup(dummy.x, dummy.y - dummy.r - 8, directDmg, true, `✦ [${spell.element.toUpperCase()}] CLUSTER`);
+                terminateSpell = true;
+                break;
+              }
+            }
+
+            if (!terminateSpell) {
+              if (spell.x < spell.r || spell.x > WORLD_SIZE - spell.r || spell.y < spell.r || spell.y > WORLD_SIZE - spell.r) {
+                terminateSpell = true;
+              } else {
+                for (const obs of obstacles) {
+                  if (obs.type === 'shrine_base') continue;
+                  const d = Math.hypot(spell.x - obs.x, spell.y - obs.y);
+                  if (d < spell.r + obs.r) {
+                    terminateSpell = true;
+                    break;
+                  }
+                }
+              }
+            }
+
+            if (terminateSpell || spell.life >= spell.maxLife) {
+              createSpellExplosion(spell.x, spell.y, spell.r, true, spell.element);
+              triggerClusterFracture(spell.x, spell.y, spell.r, spell.vx, spell.vy, spell.fractureNodesCount, spell.element);
+              activeSpells.splice(i, 1);
+            }
           }
+        } else {
+          activeSpells.splice(i, 1);
         }
       }
 
-      // 4. Ricocheting & Homing Shrapnel Bolts Physics & Seeking Mechanics
+      // 5. Ricocheting & Homing Shrapnel Bolts Physics & Seeking Mechanics
       for (let i = activeShrapnelBolts.length - 1; i >= 0; i--) {
         const shard = activeShrapnelBolts[i];
-
-        // --- HOMING / SEEKING BEHAVIOR (Seek nearby obstacles or enemies) ---
         let closestTarget = null;
-        let closestDist = 320; // Seeking awareness radius
+        let closestDist = 340;
 
-        // 1. Prioritize seeking nearby training dummies
-        for (const dummy of trainingDummies) {
-          const d = Math.hypot(dummy.x - shard.x, dummy.y - dummy.y);
+        // Prioritize corruption hazards and dummies
+        for (const hz of corruptionHazards) {
+          const d = Math.hypot(hz.x - shard.x, hz.y - shard.y);
           if (d < closestDist) {
             closestDist = d;
-            closestTarget = { x: dummy.x, y: dummy.y, isEnemy: true, dummy: dummy };
+            closestTarget = { x: hz.x, y: hz.y, isHazard: true, hazard: hz };
           }
         }
 
-        // 2. If no enemy nearby, seek nearby obstacles for kinetic ricochets
+        if (!closestTarget) {
+          for (const dummy of trainingDummies) {
+            const d = Math.hypot(dummy.x - shard.x, dummy.y - shard.y);
+            if (d < closestDist) {
+              closestDist = d;
+              closestTarget = { x: dummy.x, y: dummy.y, isEnemy: true, dummy: dummy };
+            }
+          }
+        }
+
         if (!closestTarget) {
           for (const obs of obstacles) {
             const d = Math.hypot(obs.x - shard.x, obs.y - shard.y);
             if (d < 180 && d > obs.r + 5) {
               closestDist = d;
-              closestTarget = { x: obs.x, y: obs.y, isEnemy: false, obs: obs };
+              closestTarget = { x: obs.x, y: obs.y, isEnemy: false };
               break;
             }
           }
         }
 
-        // Apply homing steering force toward sought target
         if (closestTarget) {
           const seekAngle = Math.atan2(closestTarget.y - shard.y, closestTarget.x - shard.x);
           const steerRate = 0.55;
           shard.vx += Math.cos(seekAngle) * steerRate;
           shard.vy += Math.sin(seekAngle) * steerRate;
 
-          // Clamp speed
           const curSpeed = Math.hypot(shard.vx, shard.vy);
           if (curSpeed > shard.maxSpeed) {
             shard.vx = (shard.vx / curSpeed) * shard.maxSpeed;
@@ -1438,13 +2220,14 @@
 
         shard.trailTimer++;
         if (shard.trailTimer % 2 === 0) {
+          const colors = getElementColors(shard.element);
           particles.push({
             x: shard.x,
             y: shard.y,
             vx: -shard.vx * 0.15,
             vy: -shard.vy * 0.15,
             r: 2.5,
-            color: '#a5f3fc',
+            color: colors.primary,
             isCrystal: true,
             rot: Math.atan2(shard.vy, shard.vx),
             rotSpeed: 0.3,
@@ -1453,9 +2236,19 @@
           });
         }
 
+        // Shrine interaction with shrapnel
+        for (const sh of shrines) {
+          if (sh.checkProjectileCollision(shard)) {
+            sh.attemptAwaken(shard);
+            shard.bounces = shard.maxBounces;
+            break;
+          }
+        }
+
         // Ricochet off obstacles
         let bounced = false;
         for (const obs of obstacles) {
+          if (obs.type === 'shrine_base') continue;
           const d = Math.hypot(shard.x - obs.x, shard.y - obs.y);
           if (d < shard.r + obs.r) {
             const nx = (shard.x - obs.x) / Math.max(0.1, d);
@@ -1475,7 +2268,6 @@
           }
         }
 
-        // Ricochet off world boundaries
         if (!bounced) {
           if (shard.x < 15 || shard.x > WORLD_SIZE - 15) {
             shard.vx = -shard.vx;
@@ -1493,7 +2285,7 @@
           }
         }
 
-        // Hit enemies with seeking splinter damage
+        // Hit training dummies
         for (const dummy of trainingDummies) {
           const d = Math.hypot(shard.x - dummy.x, shard.y - dummy.y);
           if (d < shard.r + dummy.r) {
@@ -1517,7 +2309,7 @@
               vx: Math.cos(a) * 3,
               vy: Math.sin(a) * 3,
               r: 2.2,
-              color: '#67e8f9',
+              color: getElementColors(shard.element).accent,
               isCrystal: true,
               rot: a,
               rotSpeed: 0.2,
@@ -1529,17 +2321,17 @@
         }
       }
 
-      // 5. Update Training Dummies hit flash
+      // 6. Update Training Dummies
       for (const dummy of trainingDummies) {
         if (dummy.hitFlash > 0) dummy.hitFlash = Math.max(0, dummy.hitFlash - 0.06);
       }
 
-      // 6. Visual Drawing Particles Along Stroke
+      // 7. Visual Drawing Particles Along Stroke
       if (gesture.isDrawing) {
         const isJagged = gesture.sharpnessScore >= 2;
+        const colors = getElementColors(currentElement);
 
         if (isJagged) {
-          // Kinetic cluster: sharp energetic fracture sparks
           const pt = gesture.points[Math.floor(Math.random() * gesture.points.length)];
           if (pt) {
             particles.push({
@@ -1549,7 +2341,7 @@
               vx: (Math.random() - 0.5) * 1.6,
               vy: (Math.random() - 0.5) * 1.6 - 0.8,
               r: Math.random() * 3.0 + 1.5,
-              color: Math.random() > 0.4 ? '#a5f3fc' : '#ffffff',
+              color: Math.random() > 0.4 ? colors.primary : colors.accent,
               isCrystal: true,
               rot: Math.random() * Math.PI,
               rotSpeed: (Math.random() - 0.5) * 0.35,
@@ -1558,7 +2350,6 @@
             });
           }
         } else {
-          // Smooth stroke: sleek fluid wave ribbons
           if (Math.random() < 0.5 && gesture.points.length > 0) {
             const pt = gesture.points[Math.floor(Math.random() * gesture.points.length)];
             particles.push({
@@ -1568,7 +2359,7 @@
               vx: (Math.random() - 0.5) * 0.7,
               vy: (Math.random() - 0.5) * 0.7 - 0.3,
               r: Math.random() * 2.8 + 1.2,
-              color: '#c084fc',
+              color: colors.primary,
               isRibbon: true,
               life: 0.75,
               decay: 0.03
@@ -1576,7 +2367,6 @@
           }
         }
 
-        // Additional corner inflection sparks on detected sharp vertices (<75°)
         for (const corner of gesture.detectedCorners) {
           if (Math.random() < 0.6) {
             const a = Math.random() * Math.PI * 2;
@@ -1588,7 +2378,7 @@
               vx: (Math.random() - 0.5) * 0.9,
               vy: (Math.random() - 0.5) * 0.9 - 0.6,
               r: Math.random() * 2.5 + 1.5,
-              color: '#67e8f9',
+              color: colors.accent,
               isCrystal: true,
               rot: Math.random() * Math.PI,
               rotSpeed: 0.25,
@@ -1599,7 +2389,7 @@
         }
       }
 
-      // 7. Particles Update
+      // 8. Particles Update
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         if (p.isRing) {
@@ -1615,7 +2405,7 @@
         if (p.life <= 0) particles.splice(i, 1);
       }
 
-      // 8. Acute Corner Flares Update
+      // 9. Acute Corner Flares Update
       for (let i = acuteCornerFlares.length - 1; i >= 0; i--) {
         const flare = acuteCornerFlares[i];
         flare.life -= flare.decay;
@@ -1623,7 +2413,7 @@
         if (flare.life <= 0) acuteCornerFlares.splice(i, 1);
       }
 
-      // 9. Damage Popups Update
+      // 10. Damage Popups Update
       for (let i = damagePopups.length - 1; i >= 0; i--) {
         const pop = damagePopups[i];
         pop.y += pop.vy;
@@ -1631,7 +2421,7 @@
         if (pop.life <= 0) damagePopups.splice(i, 1);
       }
 
-      // 10. Live HUD updates
+      // 11. Live HUD Updates
       if (gesture.isDrawing) {
         const now = performance.now();
         const durationSec = Math.max(0.01, (now - gesture.startTime) / 1000);
@@ -1649,14 +2439,15 @@
     function render() {
       ctx.clearRect(0, 0, viewWidth, viewHeight);
 
-      // World-space transform
       ctx.save();
       const cx = viewWidth / 2 - camera.x;
       const cy = viewHeight / 2 - camera.y;
       ctx.translate(cx, cy);
 
       renderTerrain();
+      renderCorruptionHazards();
       renderObstacles();
+      renderShrines();
       renderTrainingDummies();
       renderSpells();
       renderShrapnelBolts();
@@ -1666,7 +2457,6 @@
 
       ctx.restore();
 
-      // Screen-space UI Overlays & Gesture Strokes
       renderGestureOverlay();
       renderAcuteCornerFlares();
       renderScreenParticles();
@@ -1676,7 +2466,6 @@
       ctx.fillStyle = '#080d14';
       ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
 
-      // Arcane grid lines
       ctx.strokeStyle = 'rgba(38, 70, 95, 0.2)';
       ctx.lineWidth = 1;
       const step = 80;
@@ -1698,7 +2487,6 @@
         ctx.fill();
       }
 
-      // Sanctuary circle
       ctx.save();
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
       ctx.lineWidth = 2;
@@ -1714,8 +2502,44 @@
       ctx.restore();
     }
 
+    function renderCorruptionHazards() {
+      for (const hz of corruptionHazards) {
+        ctx.save();
+        const pulse = 1.0 + Math.sin(hz.pulse) * 0.12;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(hz.x + 4, hz.y + 6, hz.r * 1.1, hz.r * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hz.x, hz.y, hz.r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#dc2626';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(hz.x, hz.y, hz.r * 0.45 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    function renderShrines() {
+      for (const sh of shrines) {
+        sh.render(ctx);
+      }
+    }
+
     function renderObstacles() {
       for (const obs of obstacles) {
+        if (obs.type === 'shrine_base') continue;
         ctx.save();
         if (obs.type === 'border_rock') {
           ctx.fillStyle = obs.color;
@@ -1803,6 +2627,26 @@
       ctx.save();
       ctx.translate(player.x, player.y);
 
+      // Player Resonance Enhancement Aura
+      if (player.aura) {
+        const auraColors = getElementColors(player.aura.element);
+        ctx.save();
+        ctx.strokeStyle = auraColors.primary;
+        ctx.shadowColor = auraColors.primary;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.r * 1.85, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.setLineDash([6, 8]);
+        ctx.strokeStyle = auraColors.accent;
+        ctx.arc(0, 0, player.r * 2.2, player.walkCycle * 0.5, player.walkCycle * 0.5 + Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.beginPath();
       ctx.ellipse(0, 10, player.r * 1.1, player.r * 0.6, 0, 0, Math.PI * 2);
@@ -1811,12 +2655,14 @@
       const bobY = Math.sin(player.walkCycle) * 2.5;
       ctx.rotate(player.facingAngle);
 
+      const colors = getElementColors(currentElement);
+
       // Mage Robes
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.arc(0, bobY, player.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = colors.primary;
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
@@ -1826,9 +2672,9 @@
       ctx.arc(-2, bobY, player.r * 0.75, 0, Math.PI * 2);
       ctx.fill();
 
-      // Glowing Rune
-      ctx.fillStyle = '#67e8f9';
-      ctx.shadowColor = '#67e8f9';
+      // Glowing Element Rune
+      ctx.fillStyle = colors.accent;
+      ctx.shadowColor = colors.accent;
       ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(8, bobY, 4.5, 0, Math.PI * 2);
@@ -1836,7 +2682,7 @@
 
       // Hands
       const handExtend = player.castAnim * 8;
-      ctx.fillStyle = '#c084fc';
+      ctx.fillStyle = colors.secondary;
       ctx.beginPath();
       ctx.arc(16 + handExtend, bobY - 8, 4, 0, Math.PI * 2);
       ctx.arc(16 + handExtend, bobY + 8, 4, 0, Math.PI * 2);
@@ -1845,7 +2691,6 @@
       ctx.restore();
     }
 
-    // --- SPELL VISUALIZATIONS ---
     function renderSpells() {
       for (const spell of activeSpells) {
         ctx.save();
@@ -1854,30 +2699,26 @@
 
         const pulseScale = 1.0 + Math.sin(spell.pulsePhase) * 0.08;
         const currentR = spell.r * pulseScale;
+        const colors = getElementColors(spell.element);
 
         if (spell.type === 'piercing_wave') {
-          // --- SMOOTH STROKE: FOCUSED PIERCING WAVE ---
-          // Luminous aerodynamic crescent shockwave slicing forward
-          ctx.shadowColor = '#c084fc';
+          ctx.shadowColor = colors.primary;
           ctx.shadowBlur = 20;
 
-          // Piercing wave outer aura
-          ctx.strokeStyle = 'rgba(244, 114, 182, 0.4)';
+          ctx.strokeStyle = `${colors.secondary}66`;
           ctx.lineWidth = 14;
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.arc(0, 0, currentR * 1.35, -Math.PI * 0.45, Math.PI * 0.45, false);
           ctx.stroke();
 
-          // Focused energetic crescent
           const grad = ctx.createLinearGradient(-currentR * 0.5, 0, currentR * 1.5, 0);
-          grad.addColorStop(0, '#7e22ce');
-          grad.addColorStop(0.5, '#c084fc');
+          grad.addColorStop(0, colors.secondary);
+          grad.addColorStop(0.5, colors.primary);
           grad.addColorStop(1, '#ffffff');
 
           ctx.fillStyle = grad;
           ctx.beginPath();
-          // Sharp crescent profile
           ctx.moveTo(currentR * 1.4, 0);
           ctx.quadraticCurveTo(currentR * 0.7, -currentR * 1.1, -currentR * 0.4, -currentR * 1.25);
           ctx.quadraticCurveTo(currentR * 0.25, 0, -currentR * 0.4, currentR * 1.25);
@@ -1885,15 +2726,13 @@
           ctx.closePath();
           ctx.fill();
 
-          // Slicing edge core
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 3.0;
           ctx.beginPath();
           ctx.arc(0, 0, currentR * 1.05, -Math.PI * 0.42, Math.PI * 0.42, false);
           ctx.stroke();
 
-          // Forward piercing needle
-          ctx.strokeStyle = '#fdf4ff';
+          ctx.strokeStyle = colors.accent;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.moveTo(-currentR * 0.8, 0);
@@ -1901,14 +2740,11 @@
           ctx.stroke();
 
         } else if (spell.type === 'kinetic_cluster') {
-          // --- JAGGED STROKE: UNSTABLE KINETIC CLUSTER ---
-          // Crackling core with orbiting energetic fracture nodes (+1 per sharp corner)
-          ctx.shadowColor = '#38bdf8';
+          ctx.shadowColor = colors.primary;
           ctx.shadowBlur = 18;
 
-          // Vibrating core
           ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#0284c7';
+          ctx.strokeStyle = colors.primary;
           ctx.lineWidth = 2.5;
 
           const jitterX = (Math.random() - 0.5) * 2;
@@ -1919,8 +2755,7 @@
           ctx.fill();
           ctx.stroke();
 
-          // Crackling inner lightning crosshairs
-          ctx.strokeStyle = '#38bdf8';
+          ctx.strokeStyle = colors.accent;
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(-currentR, 0);
@@ -1929,7 +2764,6 @@
           ctx.lineTo(0, currentR);
           ctx.stroke();
 
-          // Energetic fracture nodes orbiting the cluster
           const nodeCount = spell.fractureNodesCount;
           for (let f = 0; f < nodeCount; f++) {
             const orbitAngle = spell.life * 0.2 + (f * Math.PI * 2 / nodeCount);
@@ -1937,8 +2771,7 @@
             const nx = Math.cos(orbitAngle) * orbitRadius;
             const ny = Math.sin(orbitAngle) * orbitRadius;
 
-            // Crackling tether to core
-            ctx.strokeStyle = 'rgba(103, 232, 249, 0.75)';
+            ctx.strokeStyle = `${colors.accent}cc`;
             ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(jitterX, jitterY);
@@ -1946,12 +2779,11 @@
             ctx.lineTo(nx, ny);
             ctx.stroke();
 
-            // Fracture node diamond
             ctx.save();
             ctx.translate(nx, ny);
             ctx.rotate(orbitAngle + Math.PI / 4);
             ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = '#38bdf8';
+            ctx.strokeStyle = colors.primary;
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.moveTo(0, -7);
@@ -1975,8 +2807,9 @@
         ctx.translate(sp.x, sp.y);
         ctx.rotate(Math.atan2(sp.vy, sp.vx));
 
+        const colors = getElementColors(sp.element);
         ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = '#38bdf8';
+        ctx.shadowColor = colors.primary;
         ctx.shadowBlur = 10;
 
         ctx.beginPath();
@@ -1987,7 +2820,7 @@
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = colors.primary;
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
@@ -2047,20 +2880,19 @@
       }
     }
 
-    // --- VISUAL HUD & GESTURE STROKE RENDERING ---
     function renderGestureOverlay() {
       if (gesture.points.length < 2) return;
 
       ctx.save();
       const sharpCount = gesture.detectedCorners.length;
       const isJagged = sharpCount >= 2;
+      const colors = getElementColors(currentElement);
 
       if (isJagged) {
-        // Jagged Stroke: Sharp crystalline stroke with kinetic glow
-        ctx.shadowColor = '#38bdf8';
+        ctx.shadowColor = colors.primary;
         ctx.shadowBlur = 18;
 
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.strokeStyle = `${colors.primary}77`;
         ctx.lineWidth = 14;
         ctx.lineJoin = 'miter';
         ctx.miterLimit = 4;
@@ -2071,7 +2903,7 @@
         }
         ctx.stroke();
 
-        ctx.strokeStyle = '#67e8f9';
+        ctx.strokeStyle = colors.accent;
         ctx.lineWidth = 5;
         ctx.stroke();
 
@@ -2079,13 +2911,12 @@
         ctx.lineWidth = 2;
         ctx.stroke();
       } else {
-        // Smooth Stroke: Cohesive fluid wave ribbon
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.35)';
+        ctx.strokeStyle = `${colors.primary}55`;
         ctx.lineWidth = 14;
-        ctx.shadowColor = '#c084fc';
+        ctx.shadowColor = colors.primary;
         ctx.shadowBlur = 16;
         ctx.beginPath();
         ctx.moveTo(gesture.points[0].x, gesture.points[0].y);
@@ -2094,7 +2925,7 @@
         }
         ctx.stroke();
 
-        ctx.strokeStyle = '#c084fc';
+        ctx.strokeStyle = colors.primary;
         ctx.lineWidth = 6;
         ctx.shadowBlur = 0;
         ctx.stroke();
@@ -2104,13 +2935,12 @@
         ctx.stroke();
       }
 
-      // Render sharp vertex markers (angles < 75°)
       for (const corner of gesture.detectedCorners) {
         ctx.save();
         ctx.translate(corner.x, corner.y);
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.shadowColor = '#67e8f9';
+        ctx.strokeStyle = colors.primary;
+        ctx.shadowColor = colors.accent;
         ctx.shadowBlur = 12;
         ctx.lineWidth = 2;
 
@@ -2124,8 +2954,7 @@
         ctx.fill();
         ctx.stroke();
 
-        // Radiating fracture node spark crosshairs
-        ctx.strokeStyle = 'rgba(165, 243, 252, 0.9)';
+        ctx.strokeStyle = `${colors.accent}ee`;
         ctx.beginPath();
         ctx.moveTo(-kSize * 1.4, 0);
         ctx.lineTo(kSize * 1.4, 0);
@@ -2133,8 +2962,7 @@
         ctx.lineTo(0, kSize * 1.4);
         ctx.stroke();
 
-        // Acute angle tag
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = colors.accent;
         ctx.font = 'bold 10px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(`${corner.vertexAngleDeg}°`, 0, -kSize - 4);
@@ -2142,10 +2970,9 @@
         ctx.restore();
       }
 
-      // Tip indicator
       const tip = gesture.points[gesture.points.length - 1];
-      ctx.fillStyle = isJagged ? '#67e8f9' : '#c084fc';
-      ctx.shadowColor = isJagged ? '#38bdf8' : '#c084fc';
+      ctx.fillStyle = isJagged ? colors.accent : colors.primary;
+      ctx.shadowColor = colors.primary;
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(tip.x, tip.y, 6.5, 0, Math.PI * 2);
