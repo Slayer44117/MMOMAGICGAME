@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Drawn Rune Realms — World Shrines & Waypoints</title>
+  <title>Drawn Rune Realms — Corner Sharpness Spell Modulation</title>
   <style>
     body { margin: 0; overflow: hidden; background: #0c1021; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f6ff; user-select: none; }
     #hud {
@@ -36,6 +36,29 @@
       pointer-events: none;
       z-index: 10;
       box-shadow: 0 0 8px #90e0ef;
+    }
+    #reticleTraitHud {
+      position: fixed;
+      top: calc(50% - 34px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      pointer-events: none;
+      z-index: 15;
+      background: rgba(10, 16, 32, 0.9);
+      border: 1px solid #4cc9f0;
+      box-shadow: 0 0 14px rgba(76, 201, 240, 0.4);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+    }
+    #reticleTraitHud.active {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-2px);
     }
     #drawCanvas {
       position: fixed;
@@ -79,8 +102,9 @@
     <span class="hud-tag" id="shrineStatusHud">Shrines Awakened: 0/3</span>
     <span class="hud-tag" id="lootHud">Loot: 0</span>
   </div>
-  <div id="buffIndicator"></div>
+  <div id="reticleTraitHud"></div>
   <div id="crosshair"></div>
+  <div id="buffIndicator"></div>
   <canvas id="drawCanvas"></canvas>
 
   <script type="importmap">
@@ -99,6 +123,22 @@
     const buffIndicator = document.getElementById("buffIndicator");
     const shrineStatusHud = document.getElementById("shrineStatusHud");
     const lootHud = document.getElementById("lootHud");
+    const reticleTraitHud = document.getElementById("reticleTraitHud");
+
+    let reticleHideTimeout = null;
+    function updateReticleHud(traitText, color, holdDurationMs = 2600) {
+      if (reticleHideTimeout) clearTimeout(reticleHideTimeout);
+      reticleTraitHud.textContent = traitText;
+      reticleTraitHud.style.borderColor = color;
+      reticleTraitHud.style.color = color;
+      reticleTraitHud.style.boxShadow = `0 0 16px ${color}66`;
+      reticleTraitHud.classList.add("active");
+      if (holdDurationMs > 0) {
+        reticleHideTimeout = setTimeout(() => {
+          reticleTraitHud.classList.remove("active");
+        }, holdDurationMs);
+      }
+    }
 
     function resizeDrawCanvas() {
       drawCanvas.width = window.innerWidth;
@@ -144,7 +184,7 @@
     grid.position.y = 0.01;
     scene.add(grid);
 
-    // Ambient pillars and runic obelisks (tracked for collision & homing targets)
+    // Ambient pillars and runic obelisks
     const worldPillars = [];
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1f2c4a, roughness: 0.7 });
     for (let i = 0; i < 28; i++) {
@@ -157,10 +197,38 @@
       worldPillars.push({ mesh: pillar, pos: pillar.position, radius: 0.9, height: h });
     }
 
+    // Floating Target Entities (Void Sentinels) to test Piercing vs AoE Cluster Burst
+    const enemies = [];
+    const enemyGeo = new THREE.IcosahedronGeometry(0.7, 1);
+    for (let e = 0; e < 6; e++) {
+      const angle = (e / 6) * Math.PI * 2 + 0.3;
+      const dist = 12 + (e % 2) * 5;
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x7209b7,
+        emissive: 0x480ca8,
+        emissiveIntensity: 1.2,
+        roughness: 0.3,
+        metalness: 0.5
+      });
+      const mesh = new THREE.Mesh(enemyGeo, mat);
+      const pos = new THREE.Vector3(Math.cos(angle) * dist, 2.0, Math.sin(angle) * dist);
+      mesh.position.copy(pos);
+      scene.add(mesh);
+      enemies.push({
+        mesh,
+        basePos: pos.clone(),
+        hp: 100,
+        maxHp: 100,
+        radius: 0.9,
+        floatTime: e * 1.5,
+        hitCooldown: 0
+      });
+    }
+
     // World Shrines Setup
     const shrineDefinitions = [
-      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Sharp Corners (>70°): Kinetic Piercing & Shrapnel" },
-      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Arcs: Orbital Vortex & Area Tick-Damage" },
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Acute Turns (>65°): Cluster Shard Burst" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Flow Arcs (<25°): Low-Drag Piercing Lance" },
       { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Any Runic Gesture: Fast-Travel Nexus" }
     ];
 
@@ -175,14 +243,12 @@
       const group = new THREE.Group();
       group.position.copy(def.pos);
 
-      // Carved stone plinth
       const baseGeo = new THREE.CylinderGeometry(2.4, 2.8, 0.6, 8);
       const baseMat = new THREE.MeshStandardMaterial({ color: 0x242d42, roughness: 0.8 });
       const base = new THREE.Mesh(baseGeo, baseMat);
       base.position.y = 0.3;
       group.add(base);
 
-      // 4 stone guardian pillars surrounding the shrine
       const miniPillarGeo = new THREE.BoxGeometry(0.4, 2.2, 0.4);
       for (let j = 0; j < 4; j++) {
         const a = (j * Math.PI) / 2 + Math.PI / 4;
@@ -191,7 +257,6 @@
         group.add(p);
       }
 
-      // Central Levitating Core (Dormant slate grey-cyan initially)
       const coreGeo = new THREE.OctahedronGeometry(0.9, 1);
       const coreMat = new THREE.MeshStandardMaterial({
         color: 0x3d4b68,
@@ -204,7 +269,6 @@
       core.position.y = 2.4;
       group.add(core);
 
-      // Energy Ring on Ground
       const ringGeo = new THREE.RingGeometry(2.6, 3.1, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0x4cc9f0,
@@ -217,7 +281,6 @@
       ring.position.y = 0.04;
       group.add(ring);
 
-      // Vertical beacon of light (active upon awakening)
       const beaconGeo = new THREE.CylinderGeometry(0.2, 0.6, 45, 16, 1, true);
       const beaconMat = new THREE.MeshBasicMaterial({
         color: 0x4cc9f0,
@@ -256,14 +319,14 @@
         let scale = 0.22;
         let speed = 0.12;
 
-        if (type === "fire" || type === "splinter") {
+        if (type === "fire" || type === "splinter" || type === "cluster") {
           color = Math.random() > 0.4 ? 0xff0055 : 0xffaa00;
           scale = 0.22 + Math.random() * 0.16;
           speed = 0.18 + Math.random() * 0.16;
-        } else if (type === "flora" || type === "fluid" || type === "vortex") {
+        } else if (type === "flora" || type === "fluid" || type === "vortex" || type === "lance") {
           color = Math.random() > 0.5 ? 0x2ec4b6 : 0x80ed99;
           scale = 0.2 + Math.random() * 0.2;
-          speed = 0.08 + Math.random() * 0.08;
+          speed = 0.1 + Math.random() * 0.1;
         } else if (type === "aether") {
           color = 0x9d4edd;
           scale = 0.2 + Math.random() * 0.15;
@@ -302,44 +365,49 @@
       }
     }
 
-    // High-speed Piercing Crystalline Shards (Radial Splinter on Impact)
-    function spawnSplinterShards(hitPos, hitNormal, incidentVel, count, baseColor) {
-      const geo = new THREE.ConeGeometry(0.12, 0.45, 4);
-      geo.rotateX(Math.PI / 2);
+    // Mini-Shards for High Fracture Jagged Glyphs (burst on impact equal to corner count, split AoE damage)
+    function spawnClusterMiniShards(hitPos, hitNormal, count) {
+      const numShards = Math.max(1, count);
+      const splitDamage = Math.max(15, Math.floor(100 / numShards));
 
-      for (let s = 0; s < count; s++) {
-        const shardColor = Math.random() > 0.35 ? baseColor : 0xffffff;
-        const mat = new THREE.MeshBasicMaterial({
-          color: shardColor,
-          transparent: true,
-          opacity: 0.95
+      for (let s = 0; s < numShards; s++) {
+        const geo = new THREE.TetrahedronGeometry(0.24, 0);
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xff3b30,
+          emissive: 0xff5c8a,
+          emissiveIntensity: 2.0,
+          roughness: 0.2,
+          metalness: 0.8
         });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.copy(hitPos);
 
-        const spread = new THREE.Vector3(
-          (Math.random() - 0.5) * 1.8,
-          Math.random() * 1.2 + 0.2,
-          (Math.random() - 0.5) * 1.8
-        ).normalize();
+        // Radial burst pattern around impact normal
+        const phi = Math.random() * Math.PI * 2;
+        const theta = (Math.random() * 0.4 + 0.1) * Math.PI;
+        const localDir = new THREE.Vector3(
+          Math.sin(theta) * Math.cos(phi),
+          Math.cos(theta),
+          Math.sin(theta) * Math.sin(phi)
+        );
 
-        const reflect = incidentVel.clone().reflect(hitNormal).normalize();
-        const shardDir = reflect.clone().multiplyScalar(0.65).addScaledVector(spread, 0.55).normalize();
-        const shardSpeed = 0.5 + Math.random() * 0.45;
-        const vel = shardDir.multiplyScalar(shardSpeed);
+        // Align with normal
+        const rotMat = new THREE.Matrix4().lookAt(new THREE.Vector3(), hitNormal, new THREE.Vector3(0, 1, 0));
+        localDir.applyMatrix4(rotMat).normalize();
+        const shardSpeed = 0.35 + Math.random() * 0.3;
+        const vel = localDir.multiplyScalar(shardSpeed);
 
-        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), shardDir);
         scene.add(mesh);
-
         shards.push({
           mesh,
           vel,
-          life: 1.1 + Math.random() * 0.5,
-          maxLife: 1.6,
+          damage: splitDamage,
+          life: 1.4 + Math.random() * 0.4,
+          maxLife: 1.8,
           bounces: 2
         });
       }
-      spawnParticleBurst(hitPos, 16, "splinter");
+      spawnParticleBurst(hitPos, 16 + numShards * 3, "cluster");
     }
 
     // Spawn collectible loot
@@ -384,16 +452,11 @@
     window.addEventListener("keydown", e => {
       const key = e.key.toLowerCase();
       keys[key] = true;
-
-      // Fast travel key [T]
-      if (key === "t") {
-        attemptFastTravel();
-      }
+      if (key === "t") attemptFastTravel();
     });
     window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
     drawCanvas.addEventListener("contextmenu", e => e.preventDefault());
 
-    // Fast travel mechanism
     function attemptFastTravel() {
       const nearbyIndex = activeShrines.findIndex(s => s.pos.distanceTo(camera.position) < s.radius && s.waypointUnlocked);
       if (nearbyIndex === -1) return;
@@ -458,12 +521,26 @@
       }
       if (drawing) {
         currentStroke.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+        const traits = parseStrokeTraits(currentStroke);
+        updateReticleHud(traits.traitText, traits.isSharp ? "#ff5c8a" : "#4cc9f0", 0);
       }
     });
 
-    // Stroke Trait Parser with Corner Sharpness Detection (>70° sharpness)
+    // Stroke Analysis: Measure angular delta between resampled stroke segments.
+    // Count acute turns (>65°) as Fracture Points, and sustained low-angle curves (<25°) as Flow Segments.
     function parseStrokeTraits(pts) {
-      if (pts.length < 2) return { speed: 0, length: 0, sharpnessRatio: 0, acuteCount: 0, inflectionPoints: [] };
+      if (pts.length < 2) {
+        return {
+          speed: 0,
+          length: 0,
+          durationMs: 16,
+          fractureCount: 0,
+          flowCount: 0,
+          isSharp: false,
+          traitText: "Smooth Arc: Piercing Lance",
+          inflectionPoints: []
+        };
+      }
       let length = 0;
       for (let i = 1; i < pts.length; i++) {
         length += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
@@ -471,7 +548,7 @@
       const durationMs = Math.max(16, pts[pts.length - 1].t - pts[0].t);
       const speed = length / durationMs;
 
-      // Resample stroke into simplified segments for turning angle analysis
+      // Resample stroke into simplified segments for turning angle analysis (~14px spacing)
       const simplified = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const prev = simplified[simplified.length - 1];
@@ -483,9 +560,8 @@
         simplified.push(pts[pts.length - 1]);
       }
 
-      let acuteCount = 0;
-      let smoothCount = 0;
-      let totalSharpnessIntensity = 0;
+      let fractureCount = 0; // Acute turns > 65°
+      let flowCount = 0;      // Low-angle turns < 25°
       const inflectionPoints = [];
 
       for (let i = 1; i < simplified.length - 1; i++) {
@@ -495,39 +571,39 @@
         const v2y = simplified[i + 1].y - simplified[i].y;
         const len1 = Math.hypot(v1x, v1y);
         const len2 = Math.hypot(v2x, v2y);
-        
+
         if (len1 > 1e-4 && len2 > 1e-4) {
           const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
-          const angleDeg = (Math.acos(dot) * 180) / Math.PI; // deviation angle
+          const angleDeg = (Math.acos(dot) * 180) / Math.PI; // angular delta
 
-          // Rule 1: Direction changes sharper than 70° register as vertices ("sharp corners")
-          if (angleDeg > 70) {
-            acuteCount++;
-            const intensity = Math.min(1.0, (angleDeg - 70) / 50); // intensity scaled above 70°
-            totalSharpnessIntensity += intensity;
+          if (angleDeg > 65) {
+            fractureCount++;
             inflectionPoints.push({ x: simplified[i].x, y: simplified[i].y, angle: angleDeg });
-          } else {
-            smoothCount++;
+          } else if (angleDeg < 25) {
+            flowCount++;
           }
         }
       }
 
-      // Compute sharpnessRatio based on angle deviation (> 70 degrees threshold)
-      let sharpnessRatio = 0;
-      if (acuteCount > 0) {
-        const rawScore = (acuteCount * 0.45) + (totalSharpnessIntensity * 0.55);
-        sharpnessRatio = Math.min(1.0, Math.max(0.0, rawScore / Math.max(1, (acuteCount + smoothCount * 0.25))));
+      // Behavioral classification
+      // Sharp/Jagged if corners detected and fracture turns dominate or exist in clear vertices
+      const isSharp = fractureCount >= 2 || (fractureCount >= 1 && fractureCount >= flowCount * 0.35);
+
+      let traitText = "";
+      if (isSharp) {
+        traitText = `${fractureCount} Corner${fractureCount === 1 ? "" : "s"}: Cluster Burst`;
       } else {
-        sharpnessRatio = 0.0;
+        traitText = `Smooth Arc: Piercing Lance`;
       }
 
       return {
         speed,
         length,
         durationMs,
-        acuteCount,
-        smoothCount,
-        sharpnessRatio,
+        fractureCount,
+        flowCount,
+        isSharp,
+        traitText,
         inflectionPoints
       };
     }
@@ -537,10 +613,12 @@
       if (stroke.length < 3) return;
       const traits = parseStrokeTraits(stroke);
 
-      // Rule 3: Emit bright transient sparks at detected sharp corners along the player's rune path
+      // HUD Feedback above cast reticle
+      updateReticleHud(traits.traitText, traits.isSharp ? "#ff5c8a" : "#4cc9f0", 2800);
+
+      // Spark transient particles at detected Fracture Points
       if (traits.inflectionPoints && traits.inflectionPoints.length > 0) {
         traits.inflectionPoints.forEach(pt => {
-          // Project screen corner position into 3D world in front of camera for particle spark emission
           const ndc = new THREE.Vector3(
             (pt.x / window.innerWidth) * 2 - 1,
             -(pt.y / window.innerHeight) * 2 + 1,
@@ -572,27 +650,14 @@
       shrine.awakened = true;
       shrine.waypointUnlocked = true;
 
-      const isSharp = traits.sharpnessRatio >= 0.35;
-
-      let reaction = "flora";
-      let buffName = "Verdant Grace (Fluid Restoration Aura)";
-      let glowHex = 0x57cc99;
-      let emissiveHex = 0x2ec4b6;
-
-      if (isSharp) {
-        reaction = "fire";
-        buffName = "Blazing Surge (Kinetic Piercing & Shrapnel)";
-        glowHex = 0xff6b35;
-        emissiveHex = 0xd00000;
-      } else {
-        reaction = "flora";
-        buffName = "Verdant Grace (Orbital Vortex & Tick-Damage)";
-        glowHex = 0x57cc99;
-        emissiveHex = 0x2ec4b6;
-      }
+      const reaction = traits.isSharp ? "fire" : "flora";
+      const buffName = traits.isSharp
+        ? `${traits.traitText} (Kinetic Shrapnel & Flame)`
+        : `Verdant Flow (High Velocity Piercing Lance)`;
+      const glowHex = traits.isSharp ? 0xff6b35 : 0x57cc99;
+      const emissiveHex = traits.isSharp ? 0xd00000 : 0x2ec4b6;
 
       shrine.reactionType = reaction;
-
       shrine.core.material.color.setHex(glowHex);
       shrine.core.material.emissive.setHex(emissiveHex);
       shrine.core.material.emissiveIntensity = 2.0;
@@ -609,79 +674,55 @@
       updateHudStats();
     }
 
-    // Helper: Find target for Orbital / Homing vortex guidance
-    function findVortexTarget(projPos, projVel) {
-      let bestTarget = null;
-      let bestScore = -Infinity;
-      const dir = projVel.clone().normalize();
-
-      for (const sh of activeShrines) {
-        const targetPos = sh.pos.clone().add(new THREE.Vector3(0, 2.2, 0));
-        const toTarget = targetPos.clone().sub(projPos);
-        const dist = toTarget.length();
-        if (dist < 50) {
-          toTarget.normalize();
-          const dot = dir.dot(toTarget);
-          if (dot > -0.2) {
-            const dormantBonus = !sh.awakened ? 40 : 15;
-            const score = (1 / (dist + 1)) * 60 + dot * 30 + dormantBonus;
-            if (score > bestScore) {
-              bestScore = score;
-              bestTarget = targetPos;
-            }
-          }
-        }
-      }
-      return bestTarget;
-    }
-
-    // Cast free spell with Corner Sharpness Mutation physics branching
+    // Cast free spell with Behavioral Mutation:
+    // Sharp/Jagged Glyphs (High Fracture) -> Burst on impact into mini-shards equal to corner count, split AoE damage
+    // Smooth/Curved Glyphs (High Flow) -> Bonus velocity, reduced drag, pierces through enemies instead of detonating
     function castFreeSpell(traits) {
-      const isSharp = traits.sharpnessRatio >= 0.35;
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
 
       let mesh, velocity, spellType;
 
-      if (isSharp) {
-        // Rule 2a: High Sharpness (Angular) -> Kinetic piercing & brittle fracture (Crystalline Shard)
-        spellType = "piercingShard";
-        const speed = Math.min(1.9, Math.max(0.9, traits.speed * 0.95 + 0.65));
-        velocity = forward.clone().multiplyScalar(speed);
+      if (traits.isSharp) {
+        // High Fracture Jagged Glyph -> Cluster Burst
+        spellType = "clusterBurst";
+        const baseSpeed = Math.min(1.4, Math.max(0.7, traits.speed * 0.75 + 0.5));
+        velocity = forward.clone().multiplyScalar(baseSpeed);
 
-        const spearGeo = new THREE.ConeGeometry(0.28, 1.2, 5);
-        spearGeo.rotateX(Math.PI / 2);
-        const spearMat = new THREE.MeshStandardMaterial({
-          color: 0xff007f,
-          emissive: 0xff0055,
+        // Jagged faceted crystal model
+        const jaggedGeo = new THREE.DodecahedronGeometry(0.38, 0);
+        const jaggedMat = new THREE.MeshStandardMaterial({
+          color: 0xff0055,
+          emissive: 0xff3b30,
           emissiveIntensity: 2.2,
-          roughness: 0.1,
-          metalness: 0.8,
+          roughness: 0.15,
+          metalness: 0.85,
           flatShading: true
         });
-        mesh = new THREE.Mesh(spearGeo, spearMat);
-        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward);
+        mesh = new THREE.Mesh(jaggedGeo, jaggedMat);
 
-        showBuffNotification(`💎 Kinetic Piercing Spear (Sharpness: ${(traits.sharpnessRatio * 100).toFixed(0)}% • Pierces & Shatters on Impact)`, "#ff70a6", 2.5);
+        showBuffNotification(`💥 ${traits.traitText} — Detonates into ${traits.fractureCount} Shards on Impact!`, "#ff5c8a", 2.6);
       } else {
-        // Rule 2b: Low Sharpness (Smooth / Curving) -> Orbital, homing, or lingering vortex with continuous area tick-damage
-        spellType = "vortexOrb";
-        const speed = Math.min(0.75, Math.max(0.35, traits.speed * 0.45 + 0.3));
-        velocity = forward.clone().multiplyScalar(speed);
+        // High Flow Smooth Arc -> Piercing Lance (bonus velocity, reduced drag, pierces enemies)
+        spellType = "piercingLance";
+        // Bonus velocity & zero drag
+        const bonusSpeed = Math.min(2.4, Math.max(1.5, traits.speed * 1.35 + 1.2));
+        velocity = forward.clone().multiplyScalar(bonusSpeed);
 
-        const vortexGeo = new THREE.TorusGeometry(0.5, 0.16, 16, 32);
-        const vortexMat = new THREE.MeshStandardMaterial({
+        // Streamlined piercing needle/lance
+        const lanceGeo = new THREE.CylinderGeometry(0.06, 0.22, 1.6, 8);
+        lanceGeo.rotateX(Math.PI / 2);
+        const lanceMat = new THREE.MeshStandardMaterial({
           color: 0x4cc9f0,
           emissive: 0x00b4d8,
-          emissiveIntensity: 2.0,
-          roughness: 0.2,
-          transparent: true,
-          opacity: 0.94
+          emissiveIntensity: 2.4,
+          roughness: 0.1,
+          metalness: 0.4
         });
-        mesh = new THREE.Mesh(vortexGeo, vortexMat);
-        mesh.rotation.x = Math.PI / 2;
+        mesh = new THREE.Mesh(lanceGeo, lanceMat);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward);
 
-        showBuffNotification(`🌀 Orbital Vortex (Smooth Arcs: ${( (1 - traits.sharpnessRatio) * 100).toFixed(0)}% • Homing Area Tick-Damage)`, "#4cc9f0", 2.5);
+        showBuffNotification(`⚡ ${traits.traitText} — Bonus Velocity & Enemy Piercing!`, "#4cc9f0", 2.6);
       }
 
       mesh.position.copy(camera.position).addScaledVector(forward, 1.4);
@@ -690,11 +731,14 @@
       spells.push({
         mesh,
         vel: velocity,
+        drag: traits.isSharp ? 0.992 : 1.0, // Reduced drag for smooth flow arc (1.0 = no deceleration)
         spellType,
-        sharpnessRatio: traits.sharpnessRatio,
-        life: 220,
-        maxLife: 220,
-        tickTimer: 0,
+        fractureCount: traits.fractureCount,
+        flowCount: traits.flowCount,
+        pierceCount: 0,
+        maxPierces: traits.isSharp ? 0 : 4, // Pierces through up to 4 enemies/targets
+        life: 240,
+        maxLife: 240,
         traits
       });
     }
@@ -721,13 +765,13 @@
       resizeDrawCanvas();
     });
 
-    // 2D Canvas Overlay: Draw Spell Trail, Corner Spark Markers & Trait Readout
+    // 2D Canvas Overlay: Draw Spell Trail, Corner Spark Markers & Live Trait Readout
     function drawOverlay(delta) {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
       if (currentStroke.length > 1) {
         const traits = parseStrokeTraits(currentStroke);
-        const strokeColor = traits.sharpnessRatio >= 0.35 ? "#ff5c8a" : "#4cc9f0";
+        const strokeColor = traits.isSharp ? "#ff5c8a" : "#4cc9f0";
 
         dctx.save();
         dctx.shadowBlur = 16;
@@ -743,36 +787,30 @@
         });
         dctx.stroke();
 
-        // Rule 3: Mark detected sharp corners (>70° turning angle vertices) with bright transient sparks/rings on canvas
+        // Mark detected Fracture Points (>65°) with spark rings
         if (traits.inflectionPoints && traits.inflectionPoints.length > 0) {
           traits.inflectionPoints.forEach(pt => {
             dctx.fillStyle = "#ffffff";
             dctx.strokeStyle = "#ff007f";
             dctx.lineWidth = 3;
             dctx.beginPath();
-            dctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+            dctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
             dctx.fill();
             dctx.stroke();
 
-            // Outer radiant spark flare ring
             dctx.strokeStyle = "#ffd166";
             dctx.lineWidth = 1.5;
             dctx.beginPath();
-            dctx.arc(pt.x, pt.y, 14, 0, Math.PI * 2);
+            dctx.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
             dctx.stroke();
           });
         }
 
-        // Live Behavioral Branch Readout
+        // Live cursor HUD readout
         const lastPt = currentStroke[currentStroke.length - 1];
         dctx.font = "bold 13px 'Segoe UI', sans-serif";
-        if (traits.sharpnessRatio >= 0.35) {
-          dctx.fillStyle = "#ff70a6";
-          dctx.fillText(`💎 Kinetic Piercing Spear (${(traits.sharpnessRatio * 100).toFixed(0)}% Sharp • ${traits.acuteCount} Sharp Corners >70°)`, lastPt.x + 16, lastPt.y - 12);
-        } else {
-          dctx.fillStyle = "#4cc9f0";
-          dctx.fillText(`🌀 Orbital Vortex (${((1 - traits.sharpnessRatio) * 100).toFixed(0)}% Smooth Arcs)`, lastPt.x + 16, lastPt.y - 12);
-        }
+        dctx.fillStyle = strokeColor;
+        dctx.fillText(traits.traitText, lastPt.x + 16, lastPt.y - 12);
         dctx.restore();
       }
 
@@ -853,7 +891,7 @@
       let speedMult = 1.0;
       if (manaBuff) {
         manaBuff.timeLeft -= dt;
-        if (manaBuff.type === "fire") speedMult = 1.6;
+        if (manaBuff.type === "fire") speedMult = 1.5;
         if (manaBuff.timeLeft <= 0) {
           manaBuff = null;
           buffIndicator.style.display = "none";
@@ -889,128 +927,138 @@
         }
       });
 
-      // Update Projectiles: Behavioral Branching Physics (Kinetic Piercing Spear vs Orbital Vortex)
+      // Update Floating Target Entities (Void Sentinels)
+      enemies.forEach(enemy => {
+        enemy.floatTime += dt * 1.8;
+        enemy.mesh.position.y = enemy.basePos.y + Math.sin(enemy.floatTime) * 0.35;
+        enemy.mesh.rotation.y += 0.02;
+        enemy.mesh.rotation.x += 0.01;
+        if (enemy.hitCooldown > 0) enemy.hitCooldown -= dt;
+      });
+
+      // Update Projectiles: Behavioral Mutation (Cluster Burst vs Low-Drag Piercing Lance)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
 
-        if (sp.spellType === "vortexOrb") {
-          // Rule 2b: Low Sharpness -> Converts spell into an orbital, homing, or lingering vortex with continuous area tick-damage
-          sp.mesh.rotation.z += 0.08;
-          sp.mesh.rotation.y += 0.06;
-
-          // Homing toward nearby targets / shrines
-          const vortexTarget = findVortexTarget(sp.mesh.position, sp.vel);
-          if (vortexTarget) {
-            const currentSpeed = sp.vel.length();
-            const toTarget = vortexTarget.clone().sub(sp.mesh.position).normalize();
-            sp.vel.lerp(toTarget.multiplyScalar(currentSpeed), 2.2 * dt);
-          }
-
-          // Continuous Area Tick-Damage Pulse
-          sp.tickTimer += dt;
-          if (sp.tickTimer >= 0.45) {
-            sp.tickTimer = 0;
-            spawnParticleBurst(sp.mesh.position, 10, "vortex");
-          }
-
-          if (Math.random() < 0.3) {
-            const vParticle = new THREE.Mesh(
-              new THREE.TetrahedronGeometry(0.09),
-              new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.7 })
-            );
-            vParticle.position.copy(sp.mesh.position).add(new THREE.Vector3((Math.random()-0.5)*0.8, (Math.random()-0.5)*0.8, (Math.random()-0.5)*0.8));
-            scene.add(vParticle);
-            particles.push({ mesh: vParticle, vel: new THREE.Vector3(0, 0.04, 0), decay: 0.03, type: "vortex" });
-          }
-        } else {
-          // Rule 2a: High Sharpness -> Infuses the projectile with kinetic piercing and brittle fracture, piercing through the first obstacle and shattering into directional shrapnel on impact
-          sp.mesh.rotation.x += 0.4;
-          sp.mesh.rotation.y += 0.4;
-          if (Math.random() < 0.35) {
-            const prismSpark = new THREE.Mesh(
-              new THREE.TetrahedronGeometry(0.08),
-              new THREE.MeshBasicMaterial({ color: 0xff70a6, transparent: true, opacity: 0.85 })
-            );
-            prismSpark.position.copy(sp.mesh.position);
-            scene.add(prismSpark);
-            particles.push({ mesh: prismSpark, vel: new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08), decay: 0.05, type: "splinter" });
-          }
-        }
-
+        // Apply drag (smooth piercing lance has reduced/no drag)
+        sp.vel.multiplyScalar(sp.drag);
         sp.mesh.position.add(sp.vel);
         sp.life -= 1;
 
-        let hasHit = false;
-        let hitNormal = new THREE.Vector3(0, 1, 0);
+        if (sp.spellType === "piercingLance") {
+          // Lance continuous streamlined visual wake
+          if (Math.random() < 0.45) {
+            const wake = new THREE.Mesh(
+              new THREE.TetrahedronGeometry(0.08),
+              new THREE.MeshBasicMaterial({ color: 0x64dfdf, transparent: true, opacity: 0.8 })
+            );
+            wake.position.copy(sp.mesh.position);
+            scene.add(wake);
+            particles.push({ mesh: wake, vel: new THREE.Vector3(0, 0, 0), decay: 0.06, type: "lance" });
+          }
+        } else {
+          // Jagged crystal tumbling & spark trail
+          sp.mesh.rotation.x += 0.25;
+          sp.mesh.rotation.y += 0.3;
+          if (Math.random() < 0.35) {
+            const prismSpark = new THREE.Mesh(
+              new THREE.TetrahedronGeometry(0.08),
+              new THREE.MeshBasicMaterial({ color: 0xff5c8a, transparent: true, opacity: 0.85 })
+            );
+            prismSpark.position.copy(sp.mesh.position);
+            scene.add(prismSpark);
+            particles.push({
+              mesh: prismSpark,
+              vel: new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08),
+              decay: 0.05,
+              type: "cluster"
+            });
+          }
+        }
 
-        // Check collision with Shrines
-        for (const sh of activeShrines) {
-          const corePos = sh.pos.clone().add(new THREE.Vector3(0, 2.4, 0));
-          if (sp.mesh.position.distanceTo(corePos) < 2.0 || sp.mesh.position.distanceTo(sh.pos) < 2.3) {
-            if (!sh.awakened) {
-              reactShrineToSpell(sh, sp.traits);
+        // Enemy collision handling (Piercing Lance cuts through; Cluster Burst detonates immediately)
+        let hitEnemy = false;
+        for (const enemy of enemies) {
+          if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.35 && enemy.hitCooldown <= 0) {
+            hitEnemy = true;
+            enemy.hitCooldown = 0.25;
+            enemy.hp = Math.max(0, enemy.hp - (sp.spellType === "piercingLance" ? 35 : 25));
+
+            // Enemy hit flash
+            enemy.mesh.material.emissiveIntensity = 4.0;
+            setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 150);
+
+            if (sp.spellType === "piercingLance") {
+              sp.pierceCount++;
+              spawnParticleBurst(sp.mesh.position, 14, "lance");
+              showBuffNotification(`⚡ Piercing Lance Cut Through Enemy! (${sp.pierceCount}/${sp.maxPierces})`, "#4cc9f0", 1.2);
+              if (sp.pierceCount < sp.maxPierces) {
+                // Pierces through instead of detonating!
+                hitEnemy = false; 
+              }
             }
-            hitNormal = sp.mesh.position.clone().sub(sh.pos).normalize();
-            hasHit = true;
             break;
           }
         }
 
+        let hasDetonated = hitEnemy;
+        let hitNormal = new THREE.Vector3(0, 1, 0);
+
+        // Check collision with Shrines
+        if (!hasDetonated) {
+          for (const sh of activeShrines) {
+            const corePos = sh.pos.clone().add(new THREE.Vector3(0, 2.4, 0));
+            if (sp.mesh.position.distanceTo(corePos) < 2.0 || sp.mesh.position.distanceTo(sh.pos) < 2.3) {
+              if (!sh.awakened) reactShrineToSpell(sh, sp.traits);
+              hitNormal = sp.mesh.position.clone().sub(sh.pos).normalize();
+              hasDetonated = true;
+              break;
+            }
+          }
+        }
+
         // Check collision with World Pillars
-        if (!hasHit) {
+        if (!hasDetonated) {
           for (const p of worldPillars) {
             const dx = sp.mesh.position.x - p.pos.x;
             const dz = sp.mesh.position.z - p.pos.z;
             const horizDist = Math.hypot(dx, dz);
             if (horizDist < p.radius + 0.35 && sp.mesh.position.y > 0 && sp.mesh.position.y < p.height + 0.5) {
               hitNormal = new THREE.Vector3(dx, 0, dz).normalize();
-              hasHit = true;
+              if (sp.spellType === "piercingLance" && sp.pierceCount < sp.maxPierces) {
+                // Lance pierces outer pillar edge
+                sp.pierceCount++;
+                spawnParticleBurst(sp.mesh.position, 10, "lance");
+              } else {
+                hasDetonated = true;
+              }
               break;
             }
           }
         }
 
         // Check collision with Ground
-        if (!hasHit && sp.mesh.position.y <= 0.22) {
+        if (!hasDetonated && sp.mesh.position.y <= 0.22) {
           sp.mesh.position.y = 0.22;
           hitNormal.set(0, 1, 0);
-          hasHit = true;
+          hasDetonated = true;
         }
 
-        // Impact resolution based on Corner Sharpness Trait
-        if (hasHit) {
-          if (sp.spellType === "piercingShard") {
-            // Check if piercing allows passing through the first obstacle
-            if (!sp.hasPiercedObstacle) {
-              sp.hasPiercedObstacle = true;
-              sp.vel.multiplyScalar(0.85); // slight deceleration after piercing
-              spawnParticleBurst(sp.mesh.position, 12, "splinter");
-              showBuffNotification("⚡ Kinetic Piercing! Pierced through obstacle.", "#ff70a6", 1.2);
-              continue; // bypass destruction and continue flying
-            }
-
-            // Subsequent obstacle or ground: Shatters into directional shrapnel on impact
-            const shardCount = Math.floor(10 + sp.sharpnessRatio * 14 + (sp.traits.acuteCount || 0) * 3);
-            spawnSplinterShards(sp.mesh.position, hitNormal, sp.vel, Math.min(26, shardCount), 0xff007f);
-
-            scene.remove(sp.mesh);
-            sp.mesh.geometry.dispose();
-            sp.mesh.material.dispose();
-            spells.splice(i, 1);
+        if (hasDetonated) {
+          if (sp.spellType === "clusterBurst") {
+            // Behavioral Mutation: Bursts into mini-shards equal to the corner count dealing split AoE damage
+            const cornerShards = Math.max(1, sp.fractureCount);
+            spawnClusterMiniShards(sp.mesh.position, hitNormal, cornerShards);
+            showBuffNotification(`💥 Cluster Burst! ${cornerShards} Mini-Shards Dealt Split AoE Damage!`, "#ff5c8a", 2.0);
           } else {
-            // Low Sharpness Vortex: Lingers / bounces with area tick-damage
-            sp.vel.reflect(hitNormal).multiplyScalar(0.65);
-            sp.vel.y += 0.12;
-            spawnParticleBurst(sp.mesh.position, 16, "vortex");
-            showBuffNotification(`🌀 Orbital Vortex Tick-Damage Pulse!`, "#4cc9f0", 1.2);
-
-            if (sp.life <= 0) {
-              scene.remove(sp.mesh);
-              sp.mesh.geometry.dispose();
-              sp.mesh.material.dispose();
-              spells.splice(i, 1);
-            }
+            // Piercing Lance impact detonation after completing pierces
+            spawnParticleBurst(sp.mesh.position, 22, "lance");
           }
+
+          scene.remove(sp.mesh);
+          sp.mesh.geometry.dispose();
+          sp.mesh.material.dispose();
+          spells.splice(i, 1);
         } else if (sp.life <= 0) {
           scene.remove(sp.mesh);
           sp.mesh.geometry.dispose();
@@ -1019,25 +1067,40 @@
         }
       }
 
-      // Update High-Speed Crystalline Splinter Shards
+      // Update Cluster Burst Mini-Shards
       for (let s = shards.length - 1; s >= 0; s--) {
         const sh = shards[s];
         sh.mesh.position.addScaledVector(sh.vel, dt * 60);
-        sh.vel.y -= 0.014;
+        sh.vel.y -= 0.016; // gravity
         sh.life -= dt;
         sh.mesh.material.opacity = Math.max(0, sh.life / sh.maxLife);
 
-        if (sh.mesh.position.y < 0.1) {
-          sh.mesh.position.y = 0.1;
+        // Ground bounce
+        if (sh.mesh.position.y < 0.12) {
+          sh.mesh.position.y = 0.12;
           sh.vel.y = -sh.vel.y * 0.45;
           sh.vel.x *= 0.75;
           sh.vel.z *= 0.75;
           sh.bounces--;
+          spawnParticleBurst(sh.mesh.position, 3, "cluster");
         }
 
+        // Check AoE damage radius with Enemies
+        for (const enemy of enemies) {
+          if (sh.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.4) {
+            enemy.hp = Math.max(0, enemy.hp - sh.damage);
+            enemy.mesh.material.emissiveIntensity = 3.5;
+            setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 120);
+            spawnParticleBurst(sh.mesh.position, 8, "cluster");
+            sh.life = 0;
+            break;
+          }
+        }
+
+        // Trigger dormant shrines
         for (const shrine of activeShrines) {
-          if (!shrine.awakened && sh.mesh.position.distanceTo(shrine.pos) < 2.4) {
-            reactShrineToSpell(shrine, { speed: 1.2, acuteCount: 3, sharpnessRatio: 0.8 });
+          if (!shrine.awakened && sh.mesh.position.distanceTo(shrine.pos) < 2.2) {
+            reactShrineToSpell(shrine, { isSharp: true, fractureCount: 3, traitText: "3 Corners: Cluster Burst" });
             sh.life = 0;
             break;
           }
@@ -1055,7 +1118,7 @@
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.mesh.position.add(p.vel);
-        p.vel.y += (p.type === "flora" || p.type === "fluid" || p.type === "vortex") ? 0.001 : -0.002;
+        p.vel.y += (p.type === "flora" || p.type === "lance") ? 0.001 : -0.002;
         p.mesh.material.opacity -= p.decay;
         p.mesh.scale.multiplyScalar(0.98);
 
