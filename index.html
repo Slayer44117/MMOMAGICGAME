@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Drawn Rune Realms — Corner Sharpness Spell Modification</title>
+  <title>Drawn Rune Realms — Stroke Angularity & Fracture Modifier</title>
   <style>
     body { margin: 0; overflow: hidden; background: #0c1021; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f6ff; user-select: none; }
     #hud {
@@ -227,8 +227,8 @@
 
     // World Shrines Setup
     const shrineDefinitions = [
-      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Angular Stroke (≥2 Sharp Corners): Crackling / Ricochet" },
-      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Stroke (0–1 Corners): Flowing / Lingering" },
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Sharp Stroke (≥3 Sharp Corners): Fracture / Crystalline Shards" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Stroke (≤1 Sharp Corner): Orbital Flow / Continuous Resonance" },
       { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Runic Awakening: Fast-Travel Nexus" }
     ];
 
@@ -320,11 +320,11 @@
         let scale = 0.2;
         let speed = 0.12;
 
-        if (type === "angular" || type === "ricochet" || type === "split") {
+        if (type === "fracture" || type === "ricochet" || type === "split") {
           color = Math.random() > 0.4 ? 0xff007f : 0xffea00;
           scale = 0.18 + Math.random() * 0.15;
           speed = 0.2 + Math.random() * 0.2;
-        } else if (type === "smooth" || type === "lingering" || type === "aura") {
+        } else if (type === "orbital" || type === "resonance" || type === "aura") {
           color = Math.random() > 0.5 ? 0x4cc9f0 : 0x72efdd;
           scale = 0.16 + Math.random() * 0.16;
           speed = 0.08 + Math.random() * 0.1;
@@ -345,7 +345,7 @@
         ));
 
         const angle = Math.random() * Math.PI * 2;
-        const up = (type === "smooth" || type === "lingering") ? 0.03 + Math.random() * 0.04 : (Math.random() - 0.2) * 0.16;
+        const up = (type === "orbital" || type === "resonance") ? 0.03 + Math.random() * 0.04 : (Math.random() - 0.2) * 0.16;
         const vel = new THREE.Vector3(
           Math.cos(angle) * speed,
           up,
@@ -356,20 +356,20 @@
         particles.push({
           mesh,
           vel,
-          decay: type === "angular" ? 0.04 : (0.018 + Math.random() * 0.015),
+          decay: type === "fracture" ? 0.04 : (0.018 + Math.random() * 0.015),
           type
         });
       }
     }
 
-    // Split into 2 minor shards on impact (Angular spell trait)
-    function spawnMinorShards(hitPos, hitNormal) {
-      for (let s = 0; s < 2; s++) {
-        const geo = new THREE.ConeGeometry(0.1, 0.4, 4);
+    // Fracture trait: Detonate into a cluster of ricocheting crystalline shards on impact
+    function spawnFractureShards(hitPos, hitNormal) {
+      for (let s = 0; s < 4; s++) {
+        const geo = new THREE.ConeGeometry(0.12, 0.45, 4);
         const mat = new THREE.MeshStandardMaterial({
           color: 0xff007f,
           emissive: 0xffea00,
-          emissiveIntensity: 2.5,
+          emissiveIntensity: 2.8,
           roughness: 0.1,
           metalness: 0.9,
           flatShading: true
@@ -377,32 +377,33 @@
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.copy(hitPos);
 
-        const angleOffset = (s === 0 ? -0.5 : 0.5);
+        const angleOffset = (s - 1.5) * 0.55;
         const baseVel = hitNormal.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOffset);
-        const vel = baseVel.multiplyScalar(0.35 + Math.random() * 0.15);
-        vel.y += 0.1;
+        const vel = baseVel.multiplyScalar(0.32 + Math.random() * 0.2);
+        vel.y += 0.12 + Math.random() * 0.1;
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vel.clone().normalize());
 
         scene.add(mesh);
         shards.push({
           mesh,
           vel,
-          damage: 22,
-          life: 1.2,
-          maxLife: 1.2
+          damage: 25,
+          life: 1.5,
+          maxLife: 1.5,
+          bounces: 2
         });
       }
-      spawnParticleBurst(hitPos, 12, "split");
+      spawnParticleBurst(hitPos, 20, "fracture");
     }
 
-    // Create brief lingering healing/slowing field (Smooth spell trait)
-    function spawnLingeringField(pos) {
-      const ringGeo = new THREE.RingGeometry(0.5, 2.2, 32);
+    // Orbital Flow trait: Fluid rotating sphere that pierces enemies, dealing continuous resonance damage
+    function spawnOrbitalResonanceField(pos) {
+      const ringGeo = new THREE.RingGeometry(0.6, 2.4, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0x4cc9f0,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.75
+        opacity: 0.8
       });
       const fieldMesh = new THREE.Mesh(ringGeo, ringMat);
       fieldMesh.rotation.x = -Math.PI / 2;
@@ -413,20 +414,20 @@
       effectFields.push({
         mesh: fieldMesh,
         pos: pos.clone(),
-        radius: 2.2,
-        life: 4.0,
-        maxLife: 4.0
+        radius: 2.4,
+        life: 5.0,
+        maxLife: 5.0
       });
-      spawnParticleBurst(pos, 20, "lingering");
+      spawnParticleBurst(pos, 22, "resonance");
     }
 
     // Spawn collectible loot
     function spawnLoot(pos, type) {
-      const geo = type === "angular"
+      const geo = type === "fracture"
         ? new THREE.OctahedronGeometry(0.4)
         : new THREE.IcosahedronGeometry(0.35);
 
-      const color = type === "angular" ? 0xff007f : 0x4cc9f0;
+      const color = type === "fracture" ? 0xff007f : 0x4cc9f0;
       const mat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
@@ -445,7 +446,7 @@
         mesh,
         baseY: 0.8,
         type,
-        name: type === "angular" ? "Jagged Crystalline Shard" : "Flowing Aether Essence",
+        name: type === "fracture" ? "Jagged Fracture Shard" : "Orbital Flow Essence",
         time: Math.random() * 10
       });
     }
@@ -493,7 +494,7 @@
     }
 
     function applyManaBuff(type, name, durationSec) {
-      const color = type === "angular" ? "#ff007f" : "#4cc9f0";
+      const color = type === "fracture" ? "#ff007f" : "#4cc9f0";
       manaBuff = {
         type,
         name,
@@ -558,22 +559,22 @@
           const cornerKey = `${Math.round(sv.x / 14)}_${Math.round(sv.y / 14)}`;
           if (!knownCornerIndices.has(cornerKey)) {
             knownCornerIndices.add(cornerKey);
-            emitHudSparksAt(sv.x, sv.y, 10, "#ff007f");
+            emitHudSparksAt(sv.x, sv.y, 12, "#ff007f");
           }
         });
 
-        const hudColor = traits.isAngular ? "#ff007f" : "#4cc9f0";
+        const hudColor = traits.isFracture ? "#ff007f" : "#4cc9f0";
         updateReticleHud(traits.traitText, hudColor, 0);
       }
     });
 
-    // Cycle Directive Core Rule: Corner Sharpness Check (~55° threshold)
+    // Stroke Angularity & Fracture Modifier Detection Pass (>50° turns)
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
           sharpCornerCount: 0,
-          isAngular: false,
-          traitText: "Flowing Arc (0 Corners): Soft Glowing Aura & Lingering Field",
+          isFracture: false,
+          traitText: "Smooth Stroke (≤1 Corner): Orbital Flow & Continuous Resonance",
           sharpVertices: []
         };
       }
@@ -612,8 +613,8 @@
           const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
           const angleDeg = (Math.acos(dot) * 180) / Math.PI;
 
-          // Corner threshold: directional angle changes exceed ~55°
-          if (angleDeg > 55) {
+          // Acute-angle detection pass: directional sharpness turns >50°
+          if (angleDeg > 50) {
             sharpCornerCount++;
             sharpVertices.push({
               x: simplified[i].x,
@@ -625,15 +626,15 @@
       }
 
       // Rulebook:
-      // 1. Angular / Sharp Strokes (≥ 2 sharp corners): Crackling / Ricochet + electric sparks + split shards
-      // 2. Smooth / Curved Strokes (0–1 sharp corners): Flowing / Lingering + soft aura + gentle curving toward targets + lingering field
-      const isAngular = sharpCornerCount >= 2;
+      // 1. Sharp / Jagged Strokes (≥3 sharp corners): Fracture trait (detonates into cluster of ricocheting crystalline shards on impact)
+      // 2. Smooth / Curved Strokes (≤1 sharp corner): Orbital Flow trait (fluid, rotating sphere that pierces enemies, dealing continuous resonance damage)
+      const isFracture = sharpCornerCount >= 3;
 
       let traitText = "";
-      if (isAngular) {
-        traitText = `⚡ Jagged Stroke (${sharpCornerCount} Corners ≥55°): Crackling Ricochet & Split Shards`;
+      if (isFracture) {
+        traitText = `💎 Fracture Trait (${sharpCornerCount} Sharp Corners ≥50°): Crystalline Shard Cluster`;
       } else {
-        traitText = `〰️ Flowing Stroke (${sharpCornerCount} Corner): Soft Aura, Homing & Lingering Field`;
+        traitText = `🌀 Orbital Flow (${sharpCornerCount} Corner ≤1): Rotating Piercing Sphere`;
       }
 
       return {
@@ -641,7 +642,7 @@
         length,
         durationMs,
         sharpCornerCount,
-        isAngular,
+        isFracture,
         traitText,
         sharpVertices
       };
@@ -651,7 +652,7 @@
       if (stroke.length < 3) return;
       const traits = parseStrokeTraits(stroke);
 
-      updateReticleHud(traits.traitText, traits.isAngular ? "#ff007f" : "#4cc9f0", 2800);
+      updateReticleHud(traits.traitText, traits.isFracture ? "#ff007f" : "#4cc9f0", 2800);
 
       let nearestShrine = null;
       let minDist = Infinity;
@@ -674,12 +675,12 @@
       shrine.awakened = true;
       shrine.waypointUnlocked = true;
 
-      const reaction = traits.isAngular ? "angular" : "smooth";
-      const buffName = traits.isAngular
-        ? `Jagged Crackling Resonance (Ricochet + Split Shards)`
-        : `Flowing Aura Resonance (Target Homing + Lingering Field)`;
-      const glowHex = traits.isAngular ? 0xff007f : 0x4cc9f0;
-      const emissiveHex = traits.isAngular ? 0xd00000 : 0x00b4d8;
+      const reaction = traits.isFracture ? "fracture" : "orbital";
+      const buffName = traits.isFracture
+        ? `Fracture Resonance (Crystalline Shard Detonation)`
+        : `Orbital Flow Resonance (Piercing Rotating Sphere)`;
+      const glowHex = traits.isFracture ? 0xff007f : 0x4cc9f0;
+      const emissiveHex = traits.isFracture ? 0xd00000 : 0x00b4d8;
 
       shrine.reactionType = reaction;
       shrine.core.material.color.setHex(glowHex);
@@ -698,48 +699,59 @@
       updateHudStats();
     }
 
-    // Cast free spell modulated by corner count
+    // Cast free spell modulated by stroke angularity (Fracture vs Orbital Flow)
     function castFreeSpell(traits) {
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
 
       let mesh, velocity, spellType;
 
-      if (traits.isAngular) {
-        // Angular / Sharp (≥2 corners): Crackling / Ricochet trait
-        spellType = "angular";
-        const speedMultiplier = 1.35 + Math.min(0.6, traits.sharpCornerCount * 0.1);
+      if (traits.isFracture) {
+        // Sharp / Jagged Strokes (≥3 sharp corners): Fracture trait
+        spellType = "fracture";
+        const speedMultiplier = 1.4 + Math.min(0.5, traits.sharpCornerCount * 0.08);
         velocity = forward.clone().multiplyScalar(speedMultiplier);
 
-        const crystalGeo = new THREE.OctahedronGeometry(0.4, 0);
+        const crystalGeo = new THREE.OctahedronGeometry(0.42, 0);
         const crystalMat = new THREE.MeshStandardMaterial({
           color: 0xff007f,
           emissive: 0xffea00,
-          emissiveIntensity: 2.6,
+          emissiveIntensity: 2.8,
           roughness: 0.1,
           metalness: 0.9,
           flatShading: true
         });
         mesh = new THREE.Mesh(crystalGeo, crystalMat);
 
-        showBuffNotification(`⚡ Crackling Ricochet Spell Cast! (${traits.sharpCornerCount} Sharp Corners)`, "#ff007f", 2.6);
+        showBuffNotification(`💎 Fracture Spell Cast! (${traits.sharpCornerCount} Sharp Corners ≥50°)`, "#ff007f", 2.6);
       } else {
-        // Smooth / Curved (0–1 corners): Flowing / Lingering trait
-        spellType = "smooth";
-        velocity = forward.clone().multiplyScalar(1.2);
+        // Smooth / Curved Strokes (≤1 sharp corner): Orbital Flow trait
+        spellType = "orbital";
+        velocity = forward.clone().multiplyScalar(1.25);
 
-        const sphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
-        const sphereMat = new THREE.MeshStandardMaterial({
+        const sphereGroup = new THREE.Group();
+        const coreGeo = new THREE.SphereGeometry(0.38, 16, 16);
+        const coreMat = new THREE.MeshStandardMaterial({
           color: 0x4cc9f0,
           emissive: 0x72efdd,
-          emissiveIntensity: 2.2,
+          emissiveIntensity: 2.4,
           roughness: 0.2,
           transparent: true,
-          opacity: 0.9
+          opacity: 0.95
         });
-        mesh = new THREE.Mesh(sphereGeo, sphereMat);
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        sphereGroup.add(coreMesh);
 
-        showBuffNotification(`〰️ Flowing Lingering Spell Cast! (Homing & Aura Field)`, "#4cc9f0", 2.6);
+        // Orbiting rings for visual feedback of Orbital Flow
+        const ringGeo = new THREE.TorusGeometry(0.65, 0.04, 8, 24);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x72efdd, wireframe: true });
+        const ringMesh1 = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh1.rotation.x = Math.PI / 2;
+        sphereGroup.add(ringMesh1);
+
+        mesh = sphereGroup;
+
+        showBuffNotification(`🌀 Orbital Flow Spell Cast! (Piercing Rotating Sphere)`, "#4cc9f0", 2.6);
       }
 
       mesh.position.copy(camera.position).addScaledVector(forward, 1.4);
@@ -749,11 +761,11 @@
         mesh,
         vel: velocity,
         spellType,
-        isAngular: traits.isAngular,
-        bouncesLeft: traits.isAngular ? 3 : 0,
-        homingSteer: traits.isAngular ? 0 : 0.05,
-        life: 280,
-        maxLife: 280,
+        isFracture: traits.isFracture,
+        pierceCount: traits.isFracture ? 0 : 3, // Orbital Flow pierces enemies
+        hitEnemies: new Set(),
+        life: 300,
+        maxLife: 300,
         traits
       });
     }
@@ -811,13 +823,13 @@
       // 2. Render active gesture stroke and corner indicators
       if (currentStroke.length > 1) {
         const traits = parseStrokeTraits(currentStroke);
-        const strokeColor = traits.isAngular ? "#ff007f" : "#4cc9f0";
+        const strokeColor = traits.isFracture ? "#ff007f" : "#4cc9f0";
 
         dctx.save();
         dctx.shadowBlur = 16;
         dctx.shadowColor = strokeColor;
         dctx.strokeStyle = strokeColor;
-        dctx.lineWidth = traits.isAngular ? 4.5 : 3.5;
+        dctx.lineWidth = traits.isFracture ? 4.5 : 3.5;
         dctx.lineCap = "round";
         dctx.lineJoin = "round";
         dctx.beginPath();
@@ -827,7 +839,7 @@
         });
         dctx.stroke();
 
-        // Render detected sharp vertices (>55°) with diamond markers and angle text
+        // Render detected sharp vertices (>50°) with miniature spark bursts / diamond markers & angle text
         traits.sharpVertices.forEach((sv) => {
           dctx.save();
           dctx.translate(sv.x, sv.y);
@@ -873,7 +885,7 @@
 
             const isNear = dist < shrine.radius;
             const badgeBg = shrine.awakened
-              ? (shrine.reactionType === "angular" ? "rgba(255, 0, 127, 0.85)" : "rgba(76, 201, 240, 0.85)")
+              ? (shrine.reactionType === "fracture" ? "rgba(255, 0, 127, 0.85)" : "rgba(76, 201, 240, 0.85)")
               : "rgba(30, 41, 59, 0.8)";
 
             const title = shrine.awakened
@@ -934,7 +946,7 @@
       let speedMult = 1.0;
       if (manaBuff) {
         manaBuff.timeLeft -= dt;
-        if (manaBuff.type === "angular") speedMult = 1.45;
+        if (manaBuff.type === "fracture") speedMult = 1.45;
         if (manaBuff.timeLeft <= 0) {
           manaBuff = null;
           buffIndicator.style.display = "none";
@@ -979,38 +991,17 @@
         if (enemy.hitCooldown > 0) enemy.hitCooldown -= dt;
       });
 
-      // Update Spells (Crackling/Ricochet vs Flowing/Lingering)
+      // Update Spells (Fracture vs Orbital Flow)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
-
-        // Smooth / Curved spells curve gently toward nearby targets
-        if (!sp.isAngular && sp.homingSteer > 0) {
-          let closestEnemy = null;
-          let closestDist = 28;
-          for (const enemy of enemies) {
-            if (enemy.hp > 0) {
-              const d = sp.mesh.position.distanceTo(enemy.mesh.position);
-              if (d < closestDist) {
-                closestDist = d;
-                closestEnemy = enemy;
-              }
-            }
-          }
-
-          if (closestEnemy) {
-            const desired = closestEnemy.mesh.position.clone().sub(sp.mesh.position).normalize();
-            const currentSpeed = sp.vel.length();
-            sp.vel.lerp(desired.multiplyScalar(currentSpeed), sp.homingSteer);
-          }
-        }
 
         sp.mesh.position.add(sp.vel);
         sp.life -= 1;
 
-        // Visual trail sparks
-        if (sp.isAngular) {
-          sp.mesh.rotation.x += 0.25;
-          sp.mesh.rotation.y += 0.3;
+        // Visual rotation and trail particles
+        if (sp.isFracture) {
+          sp.mesh.rotation.x += 0.28;
+          sp.mesh.rotation.y += 0.32;
           if (Math.random() < 0.5) {
             const spark = new THREE.Mesh(
               new THREE.TetrahedronGeometry(0.08),
@@ -1022,22 +1013,23 @@
               mesh: spark,
               vel: new THREE.Vector3((Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1),
               decay: 0.05,
-              type: "angular"
+              type: "fracture"
             });
           }
         } else {
-          if (Math.random() < 0.5) {
+          sp.mesh.rotation.y += 0.08;
+          if (Math.random() < 0.6) {
             const aura = new THREE.Mesh(
               new THREE.SphereGeometry(0.15, 6, 6),
-              new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.5 })
+              new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.6 })
             );
             aura.position.copy(sp.mesh.position);
             scene.add(aura);
             particles.push({
               mesh: aura,
-              vel: new THREE.Vector3((Math.random() - 0.5) * 0.02, 0.01, (Math.random() - 0.5) * 0.02),
-              decay: 0.02,
-              type: "smooth"
+              vel: new THREE.Vector3((Math.random() - 0.5) * 0.03, 0.02, (Math.random() - 0.5) * 0.03),
+              decay: 0.025,
+              type: "orbital"
             });
           }
         }
@@ -1046,14 +1038,30 @@
         let hitEnemy = false;
         for (const enemy of enemies) {
           if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.35 && enemy.hitCooldown <= 0) {
-            hitEnemy = true;
-            enemy.hitCooldown = 0.25;
-            enemy.hp = Math.max(0, enemy.hp - (sp.isAngular ? 45 : 35));
+            if (sp.isFracture) {
+              hitEnemy = true;
+              enemy.hitCooldown = 0.25;
+              enemy.hp = Math.max(0, enemy.hp - 50);
+              enemy.mesh.material.emissiveIntensity = 4.0;
+              setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 150);
+              spawnParticleBurst(sp.mesh.position, 15, "fracture");
+              break;
+            } else {
+              // Orbital Flow pierces enemies, dealing continuous resonance damage
+              if (!sp.hitEnemies.has(enemy)) {
+                sp.hitEnemies.add(enemy);
+                sp.pierceCount--;
+              }
+              enemy.hp = Math.max(0, enemy.hp - 20);
+              enemy.mesh.material.emissiveIntensity = 3.0;
+              setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 120);
+              spawnParticleBurst(enemy.mesh.position, 10, "orbital");
 
-            enemy.mesh.material.emissiveIntensity = 4.0;
-            setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 150);
-            spawnParticleBurst(sp.mesh.position, 15, sp.spellType);
-            break;
+              if (sp.pierceCount <= 0) {
+                hitEnemy = true;
+                break;
+              }
+            }
           }
         }
 
@@ -1081,19 +1089,7 @@
             const horizDist = Math.hypot(dx, dz);
             if (horizDist < p.radius + 0.35 && sp.mesh.position.y > 0 && sp.mesh.position.y < p.height + 0.5) {
               hitNormal = new THREE.Vector3(dx, 0, dz).normalize();
-
-              if (sp.isAngular && sp.bouncesLeft > 0) {
-                // Ricochet off world obstacle
-                sp.bouncesLeft--;
-                sp.vel.reflect(hitNormal).multiplyScalar(0.85);
-                sp.mesh.position.addScaledVector(hitNormal, 0.4);
-                spawnParticleBurst(sp.mesh.position, 12, "ricochet");
-                showBuffNotification(`⚡ Ricochet! (${sp.bouncesLeft} bounces remaining)`, "#ff007f", 1.2);
-                hitEnemy = false;
-                hasDetonated = false;
-              } else {
-                hasDetonated = true;
-              }
+              hasDetonated = true;
               break;
             }
           }
@@ -1107,44 +1103,56 @@
         }
 
         if (hasDetonated) {
-          if (sp.isAngular) {
-            // Split into 2 minor shards on impact
-            spawnMinorShards(sp.mesh.position, hitNormal);
-            showBuffNotification(`⚡ Jagged Impact! Split into 2 minor shards!`, "#ff007f", 2.2);
+          if (sp.isFracture) {
+            // Fracture Trait: Detonate into a cluster of ricocheting crystalline shards
+            spawnFractureShards(sp.mesh.position, hitNormal);
+            showBuffNotification(`💎 Fracture Detonation! Shards launched!`, "#ff007f", 2.2);
           } else {
-            // Leave a brief lingering field on dissipation/impact
-            spawnLingeringField(sp.mesh.position);
-            showBuffNotification(`〰️ Flowing Dissipation! Created a lingering field.`, "#4cc9f0", 2.2);
+            // Orbital Flow Trait: Forms a fluid, rotating sphere that leaves a lingering resonance field
+            spawnOrbitalResonanceField(sp.mesh.position);
+            showBuffNotification(`🌀 Orbital Flow Resonance Field deployed!`, "#4cc9f0", 2.2);
           }
 
           scene.remove(sp.mesh);
-          sp.mesh.geometry.dispose();
-          sp.mesh.material.dispose();
+          sp.mesh.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) child.material.dispose();
+          });
           spells.splice(i, 1);
         } else if (sp.life <= 0) {
-          if (!sp.isAngular) spawnLingeringField(sp.mesh.position);
+          if (!sp.isFracture) spawnOrbitalResonanceField(sp.mesh.position);
           scene.remove(sp.mesh);
-          sp.mesh.geometry.dispose();
-          sp.mesh.material.dispose();
+          sp.mesh.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) child.material.dispose();
+          });
           spells.splice(i, 1);
         }
       }
 
-      // Update Minor Shards
+      // Update Crystalline Shards (Fracture trait ricochets)
       for (let s = shards.length - 1; s >= 0; s--) {
         const sh = shards[s];
         sh.mesh.position.addScaledVector(sh.vel, dt * 60);
         sh.vel.y -= 0.015;
         sh.life -= dt;
         sh.mesh.material.opacity = Math.max(0, sh.life / sh.maxLife);
-        sh.mesh.rotation.x += 0.2;
+        sh.mesh.rotation.x += 0.25;
+
+        // Bounce off ground or pillars if bounces remain
+        if (sh.mesh.position.y <= 0.2 && sh.bounces > 0) {
+          sh.mesh.position.y = 0.2;
+          sh.vel.y = -sh.vel.y * 0.75;
+          sh.bounces--;
+          spawnParticleBurst(sh.mesh.position, 6, "fracture");
+        }
 
         for (const enemy of enemies) {
           if (sh.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.4) {
             enemy.hp = Math.max(0, enemy.hp - sh.damage);
             enemy.mesh.material.emissiveIntensity = 3.5;
             setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 120);
-            spawnParticleBurst(sh.mesh.position, 6, "angular");
+            spawnParticleBurst(sh.mesh.position, 8, "fracture");
             sh.life = 0;
             break;
           }
@@ -1158,18 +1166,17 @@
         }
       }
 
-      // Update Lingering Effect Fields
+      // Update Orbital Resonance Fields
       for (let f = effectFields.length - 1; f >= 0; f--) {
         const field = effectFields[f];
         field.life -= dt;
-        field.mesh.material.opacity = (field.life / field.maxLife) * 0.75;
-        field.mesh.scale.multiplyScalar(1.0 + dt * 0.2);
+        field.mesh.material.opacity = (field.life / field.maxLife) * 0.8;
+        field.mesh.scale.multiplyScalar(1.0 + dt * 0.25);
 
-        // Apply slow/healing effect to nearby enemies or player
         for (const enemy of enemies) {
           if (field.pos.distanceTo(enemy.mesh.position) < field.radius) {
-            enemy.hp = Math.max(0, enemy.hp - dt * 10);
-            spawnParticleBurst(enemy.mesh.position, 1, "lingering");
+            enemy.hp = Math.max(0, enemy.hp - dt * 12);
+            spawnParticleBurst(enemy.mesh.position, 1, "resonance");
           }
         }
 
@@ -1185,7 +1192,7 @@
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.mesh.position.add(p.vel);
-        p.vel.y += (p.type === "smooth" || p.type === "lingering") ? 0.0008 : -0.002;
+        p.vel.y += (p.type === "orbital" || p.type === "resonance") ? 0.0008 : -0.002;
         p.mesh.material.opacity -= p.decay;
         p.mesh.scale.multiplyScalar(0.98);
 
