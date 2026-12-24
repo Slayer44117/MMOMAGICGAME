@@ -227,8 +227,8 @@
 
     // World Shrines Setup
     const shrineDefinitions = [
-      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Sharp Rune (≥2 Turns >60°): Fracture — Ricocheting Shards" },
-      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Rune (<1 Turn >60°): Fluid — +20% Speed & Lingering Trail" },
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Jagged Rune (≥3 Corners >50°): Piercing Shards Ricochet" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Rune (0 Corners >50°): Expanding Aura Pulse" },
       { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Runic Awakening: Fast-Travel Nexus" }
     ];
 
@@ -236,7 +236,7 @@
     const particles = [];
     const loots = [];
     const shards = [];
-    const lingeringTrails = [];
+    const auras = [];
     let lootCount = 0;
 
     // Build Shrine 3D visuals
@@ -320,14 +320,18 @@
         let scale = 0.2;
         let speed = 0.12;
 
-        if (type === "fracture" || type === "ricochet" || type === "shard") {
+        if (type === "jagged" || type === "ricochet" || type === "shard") {
           color = Math.random() > 0.4 ? 0xff007f : 0xffea00;
           scale = 0.18 + Math.random() * 0.15;
           speed = 0.22 + Math.random() * 0.25;
-        } else if (type === "fluid" || type === "trail") {
-          color = Math.random() > 0.4 ? 0x00f5d4 : 0x4cc9f0;
+        } else if (type === "smooth" || type === "aura") {
+          color = Math.random() > 0.4 ? 0x4cc9f0 : 0x72efdd;
           scale = 0.14 + Math.random() * 0.16;
           speed = 0.07 + Math.random() * 0.09;
+        } else if (type === "focused") {
+          color = 0xffd166;
+          scale = 0.15 + Math.random() * 0.1;
+          speed = 0.3 + Math.random() * 0.2;
         } else if (type === "aether") {
           color = 0x9d4edd;
           scale = 0.2 + Math.random() * 0.15;
@@ -345,7 +349,7 @@
         ));
 
         const angle = Math.random() * Math.PI * 2;
-        const up = type === "fluid" ? 0.02 + Math.random() * 0.04 : (Math.random() - 0.2) * 0.18;
+        const up = type === "smooth" ? 0.02 + Math.random() * 0.04 : (Math.random() - 0.2) * 0.18;
         const vel = new THREE.Vector3(
           Math.cos(angle) * speed,
           up,
@@ -356,15 +360,15 @@
         particles.push({
           mesh,
           vel,
-          decay: type === "fracture" ? 0.045 : (0.02 + Math.random() * 0.015),
+          decay: type === "jagged" ? 0.045 : (0.02 + Math.random() * 0.015),
           type
         });
       }
     }
 
-    // Fracture trait: Shatters into 3-5 high-velocity ricocheting shards dealing localized kinetic damage
-    function spawnFractureShards(hitPos, hitNormal) {
-      const shardCount = 3 + Math.floor(Math.random() * 3); // 3 to 5 shards
+    // Jagged Trait: Splits into piercing shards that ricochet once off walls/obstacles
+    function spawnPiercingShards(hitPos, hitNormal) {
+      const shardCount = 3 + Math.floor(Math.random() * 2); // 3-4 shards
       for (let s = 0; s < shardCount; s++) {
         const geo = new THREE.ConeGeometry(0.12, 0.46, 4);
         const mat = new THREE.MeshStandardMaterial({
@@ -382,60 +386,58 @@
 
         const spreadAngle = ((s / (shardCount - 1)) - 0.5) * 1.6;
         const baseVel = hitNormal.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), spreadAngle);
-        const vel = baseVel.multiplyScalar(0.42 + Math.random() * 0.28);
-        vel.y += 0.14 + Math.random() * 0.14;
+        const vel = baseVel.multiplyScalar(0.45 + Math.random() * 0.25);
+        vel.y += 0.15 + Math.random() * 0.1;
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vel.clone().normalize());
 
         scene.add(mesh);
         shards.push({
           mesh,
           vel,
-          damage: 32,
-          life: 1.8,
-          maxLife: 1.8,
-          bounces: 3
+          damage: 30,
+          life: 1.6,
+          maxLife: 1.6,
+          bounces: 1 // ricochet once
         });
       }
-      spawnParticleBurst(hitPos, 24, "fracture");
+      spawnParticleBurst(hitPos, 22, "jagged");
     }
 
-    // Fluid trait: Lingering damage trail node placed along flight path and at impact
-    function spawnLingeringTrailNode(pos, radius = 1.3, duration = 3.0, dps = 24) {
-      const discGeo = new THREE.RingGeometry(0.1, radius, 16);
-      const discMat = new THREE.MeshBasicMaterial({
-        color: 0x00f5d4,
+    // Smooth Trait: Expanding, slow-moving aura pulse with wider radius and soft knockback
+    function spawnAuraPulse(origin) {
+      const ringGeo = new THREE.RingGeometry(0.2, 0.8, 32);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x4cc9f0,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.8,
         depthWrite: false
       });
-      const disc = new THREE.Mesh(discGeo, discMat);
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.set(pos.x, 0.05, pos.z);
-      scene.add(disc);
+      const mesh = new THREE.Mesh(ringGeo, ringMat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(origin.x, 0.2, origin.z);
+      scene.add(mesh);
 
-      lingeringTrails.push({
-        mesh: disc,
-        pos: disc.position.clone(),
-        radius,
-        life: duration,
-        maxLife: duration,
-        dps
+      auras.push({
+        mesh,
+        pos: mesh.position.clone(),
+        currentRadius: 0.8,
+        maxRadius: 8.5,
+        expansionSpeed: 0.3,
+        damage: 25,
+        knockbackForce: 4.5
       });
-
-      if (Math.random() < 0.4) {
-        spawnParticleBurst(pos, 4, "fluid");
-      }
+      spawnParticleBurst(origin, 25, "smooth");
     }
 
     // Spawn collectible loot
     function spawnLoot(pos, type) {
-      const isFracture = type === "fracture";
-      const geo = isFracture
+      const isJagged = type === "jagged";
+      const geo = isJagged
         ? new THREE.OctahedronGeometry(0.4)
         : new THREE.IcosahedronGeometry(0.35);
 
-      const color = isFracture ? 0xff007f : 0x00f5d4;
+      const color = isJagged ? 0xff007f : 0x4cc9f0;
       const mat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
@@ -454,7 +456,7 @@
         mesh,
         baseY: 0.8,
         type,
-        name: isFracture ? "Kinetic Fracture Shard" : "Fluid Surge Essence",
+        name: isJagged ? "Jagged Shard Essence" : "Smooth Aura Core",
         time: Math.random() * 10
       });
     }
@@ -502,7 +504,7 @@
     }
 
     function applyManaBuff(type, name, durationSec) {
-      const color = type === "fracture" ? "#ff007f" : "#00f5d4";
+      const color = type === "jagged" ? "#ff007f" : "#4cc9f0";
       manaBuff = {
         type,
         name,
@@ -571,18 +573,18 @@
           }
         });
 
-        const hudColor = traits.isFracture ? "#ff007f" : "#00f5d4";
-        updateReticleHud(traits.traitText, hudColor, 0);
+        updateReticleHud(traits.traitText, traits.color, 0);
       }
     });
 
-    // Detect angular direction changes (>60° turns) along the drawn stroke
+    // Detect corner-sharpness trait (turning angle > 50° between consecutive segments)
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
           sharpCornerCount: 0,
-          isFracture: false,
-          traitText: "Smooth Rune (<1 Corner >60°): Fluid Trait (+20% Speed & Lingering Trail)",
+          spellBehavior: "smooth",
+          traitText: "Smooth (0 Corners): Expanding Aura Pulse",
+          color: "#4cc9f0",
           sharpVertices: []
         };
       }
@@ -621,8 +623,8 @@
           const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (len1 * len2)));
           const angleDeg = (Math.acos(dot) * 180) / Math.PI;
 
-          // Angular direction changes (>60° turns)
-          if (angleDeg > 60) {
+          // Turning angle > 50° between consecutive segments
+          if (angleDeg > 50) {
             sharpCornerCount++;
             sharpVertices.push({
               x: simplified[i].x,
@@ -633,17 +635,26 @@
         }
       }
 
-      // Mechanic:
-      // Sharp Runes (≥2 sharp corners, e.g., zig-zags, stars): Fracture trait
-      // Smooth Runes (<1 sharp corner, e.g., arcs, loops): Fluid trait
-      const isFracture = sharpCornerCount >= 2;
-
+      // Spell Behavior Mapping:
+      // - 0 Corners (Smooth): Expanding, slow-moving aura pulse with wider radius and soft knockback.
+      // - 1–2 Corners (Angular): Focused, high-velocity bolt with increased single-target impact.
+      // - 3+ Corners (Jagged): Splits into piercing shards that ricochet once off walls/obstacles.
+      let spellBehavior = "smooth";
       let traitText = "";
-      if (isFracture) {
-        traitText = `💎 Fracture Trait (${sharpCornerCount} Sharp Turns >60°): Shatters into 3-5 Ricocheting Shards`;
+      let color = "#4cc9f0";
+
+      if (sharpCornerCount >= 3) {
+        spellBehavior = "jagged";
+        traitText = `⚡ Jagged (${sharpCornerCount} Corners >50°): Piercing Shards (1 Ricochet)`;
+        color = "#ff007f";
+      } else if (sharpCornerCount >= 1 && sharpCornerCount <= 2) {
+        spellBehavior = "focused";
+        traitText = `🎯 Focused (${sharpCornerCount} Corner${sharpCornerCount > 1 ? 's' : ''}): High-Velocity Bolt`;
+        color = "#ffd166";
       } else {
-        const cornerDesc = sharpCornerCount === 0 ? "0 Sharp Turns" : `${sharpCornerCount} Sharp Turn`;
-        traitText = `🌊 Fluid Trait (${cornerDesc} < 2): +20% Flight Speed & Lingering Damage Trail`;
+        spellBehavior = "smooth";
+        traitText = `🌊 Smooth (0 Corners): Expanding Aura Pulse`;
+        color = "#4cc9f0";
       }
 
       return {
@@ -651,8 +662,9 @@
         length,
         durationMs,
         sharpCornerCount,
-        isFracture,
+        spellBehavior,
         traitText,
+        color,
         sharpVertices
       };
     }
@@ -661,7 +673,7 @@
       if (stroke.length < 3) return;
       const traits = parseStrokeTraits(stroke);
 
-      updateReticleHud(traits.traitText, traits.isFracture ? "#ff007f" : "#00f5d4", 2800);
+      updateReticleHud(traits.traitText, traits.color, 2800);
 
       let nearestShrine = null;
       let minDist = Infinity;
@@ -684,12 +696,12 @@
       shrine.awakened = true;
       shrine.waypointUnlocked = true;
 
-      const reaction = traits.isFracture ? "fracture" : "fluid";
-      const buffName = traits.isFracture
-        ? `Fracture Kinetic Resonance (Ricocheting Shards)`
-        : `Fluid Surge Resonance (+20% Speed & Lingering Trails)`;
-      const glowHex = traits.isFracture ? 0xff007f : 0x00f5d4;
-      const emissiveHex = traits.isFracture ? 0xd00000 : 0x007f5f;
+      const reaction = traits.spellBehavior === "jagged" ? "jagged" : "smooth";
+      const buffName = traits.spellBehavior === "jagged"
+        ? `Jagged Shard Resonance (Piercing Ricochets)`
+        : `Smooth Aura Resonance (+20% Radius & Pulse)`;
+      const glowHex = traits.spellBehavior === "jagged" ? 0xff007f : 0x4cc9f0;
+      const emissiveHex = traits.spellBehavior === "jagged" ? 0xd00000 : 0x007f5f;
 
       shrine.reactionType = reaction;
       shrine.core.material.color.setHex(glowHex);
@@ -708,18 +720,38 @@
       updateHudStats();
     }
 
-    // Cast spell with Fracture vs Fluid trait behavior
+    // Cast spell with Smooth (0 corners), Focused (1-2 corners), or Jagged (3+ corners) behavior
     function castFreeSpell(traits) {
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
 
-      let mesh, velocity, spellType;
+      let mesh, velocity, spellBehavior = traits.spellBehavior;
 
-      if (traits.isFracture) {
-        // Sharp Runes (≥2 sharp corners): Fracture trait
-        // Shatters into 3–5 high-velocity ricocheting shards on impact or terminal range
-        spellType = "fracture";
-        const baseSpeed = 1.35;
+      if (spellBehavior === "smooth") {
+        // 0 Corners (Smooth): Casts an expanding, slow-moving aura pulse with wider radius and soft knockback.
+        spawnAuraPulse(camera.position);
+        showBuffNotification(`🌊 Smooth Cast: Expanding Aura Pulse!`, "#4cc9f0", 2.6);
+        return;
+      } else if (spellBehavior === "focused") {
+        // 1-2 Corners (Angular): Fires a focused, high-velocity bolt with increased single-target impact.
+        const baseSpeed = 2.2; // High-velocity bolt
+        velocity = forward.clone().multiplyScalar(baseSpeed);
+
+        const boltGeo = new THREE.ConeGeometry(0.3, 1.2, 8);
+        const boltMat = new THREE.MeshStandardMaterial({
+          color: 0xffd166,
+          emissive: 0xffaa00,
+          emissiveIntensity: 3.0,
+          roughness: 0.1,
+          metalness: 0.8
+        });
+        mesh = new THREE.Mesh(boltGeo, boltMat);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+
+        showBuffNotification(`🎯 Focused Cast: High-Velocity Bolt!`, "#ffd166", 2.6);
+      } else {
+        // 3+ Corners (Jagged): Splits into piercing shards that ricochet once off walls/obstacles.
+        const baseSpeed = 1.4;
         velocity = forward.clone().multiplyScalar(baseSpeed);
 
         const crystalGeo = new THREE.OctahedronGeometry(0.42, 0);
@@ -733,37 +765,7 @@
         });
         mesh = new THREE.Mesh(crystalGeo, crystalMat);
 
-        showBuffNotification(`💎 Fracture Spell Cast! (${traits.sharpCornerCount} corners >60°)`, "#ff007f", 2.6);
-      } else {
-        // Smooth Runes (<1 sharp corner): Fluid trait
-        // Increasing projectile flight speed by 20% and leaving a lingering damage trail
-        spellType = "fluid";
-        const baseSpeed = 1.35 * 1.20; // +20% flight speed
-        velocity = forward.clone().multiplyScalar(baseSpeed);
-
-        const group = new THREE.Group();
-        const coreGeo = new THREE.SphereGeometry(0.36, 16, 16);
-        const coreMat = new THREE.MeshStandardMaterial({
-          color: 0x00f5d4,
-          emissive: 0x4cc9f0,
-          emissiveIntensity: 2.5,
-          roughness: 0.15,
-          transparent: true,
-          opacity: 0.95
-        });
-        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-        group.add(coreMesh);
-
-        // Hydrodynamic outer ring
-        const streamGeo = new THREE.TorusGeometry(0.55, 0.05, 8, 20);
-        const streamMat = new THREE.MeshBasicMaterial({ color: 0x72efdd, wireframe: true });
-        const streamMesh = new THREE.Mesh(streamGeo, streamMat);
-        streamMesh.rotation.x = Math.PI / 2;
-        group.add(streamMesh);
-
-        mesh = group;
-
-        showBuffNotification(`🌊 Fluid Spell Cast! (+20% Speed & Lingering Trail)`, "#00f5d4", 2.6);
+        showBuffNotification(`⚡ Jagged Cast: Piercing Shards (1 Ricochet)!`, "#ff007f", 2.6);
       }
 
       mesh.position.copy(camera.position).addScaledVector(forward, 1.4);
@@ -772,11 +774,9 @@
       spells.push({
         mesh,
         vel: velocity,
-        spellType,
-        isFracture: traits.isFracture,
-        life: 200, // terminal range timer
+        spellBehavior,
+        life: 200,
         maxLife: 200,
-        trailCooldown: 0,
         traits
       });
     }
@@ -804,7 +804,7 @@
       resizeDrawCanvas();
     });
 
-    // 2D Canvas Overlay: Draw Spell Trail, HUD Sparks & Corner Reticles (>60°)
+    // 2D Canvas Overlay: Draw Spell Trail, HUD Sparks & Corner Reticles (>50°)
     function drawOverlay(delta) {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
@@ -834,13 +834,13 @@
       // 2. Render active gesture stroke and corner indicators
       if (currentStroke.length > 1) {
         const traits = parseStrokeTraits(currentStroke);
-        const strokeColor = traits.isFracture ? "#ff007f" : "#00f5d4";
+        const strokeColor = traits.color;
 
         dctx.save();
         dctx.shadowBlur = 16;
         dctx.shadowColor = strokeColor;
         dctx.strokeStyle = strokeColor;
-        dctx.lineWidth = traits.isFracture ? 4.5 : 3.8;
+        dctx.lineWidth = traits.spellBehavior === "jagged" ? 4.5 : 3.8;
         dctx.lineCap = "round";
         dctx.lineJoin = "round";
         dctx.beginPath();
@@ -850,7 +850,7 @@
         });
         dctx.stroke();
 
-        // Render detected sharp vertices (>60°) with diamond reticles and degree tags
+        // Render detected sharp vertices (>50°) with spark ticks at detected corner vertices
         traits.sharpVertices.forEach((sv) => {
           dctx.save();
           dctx.translate(sv.x, sv.y);
@@ -896,7 +896,7 @@
 
             const isNear = dist < shrine.radius;
             const badgeBg = shrine.awakened
-              ? (shrine.reactionType === "fracture" ? "rgba(255, 0, 127, 0.85)" : "rgba(0, 245, 212, 0.85)")
+              ? (shrine.reactionType === "jagged" ? "rgba(255, 0, 127, 0.85)" : "rgba(76, 201, 240, 0.85)")
               : "rgba(30, 41, 59, 0.8)";
 
             const title = shrine.awakened
@@ -957,7 +957,7 @@
       let speedMult = 1.0;
       if (manaBuff) {
         manaBuff.timeLeft -= dt;
-        if (manaBuff.type === "fluid") speedMult = 1.3;
+        if (manaBuff.type === "jagged") speedMult = 1.15;
         if (manaBuff.timeLeft <= 0) {
           manaBuff = null;
           buffIndicator.style.display = "none";
@@ -1002,15 +1002,47 @@
         if (enemy.hitCooldown > 0) enemy.hitCooldown -= dt;
       });
 
-      // Update Spells (Fracture vs Fluid)
+      // Update Expanding Aura Pulses (Smooth Trait)
+      for (let i = auras.length - 1; i >= 0; i--) {
+        const aura = auras[i];
+        aura.currentRadius += aura.expansionSpeed * (dt * 60);
+        const progress = aura.currentRadius / aura.maxRadius;
+        aura.mesh.scale.set(aura.currentRadius, aura.currentRadius, 1);
+        aura.mesh.material.opacity = Math.max(0, (1 - progress) * 0.8);
+
+        // Check enemy hit & soft knockback
+        for (const enemy of enemies) {
+          const horizDist = Math.hypot(enemy.mesh.position.x - aura.pos.x, enemy.mesh.position.z - aura.pos.z);
+          if (horizDist <= aura.currentRadius && horizDist >= aura.currentRadius - 1.2 && enemy.hitCooldown <= 0) {
+            enemy.hitCooldown = 0.3;
+            enemy.hp = Math.max(0, enemy.hp - aura.damage);
+            enemy.mesh.material.emissiveIntensity = 3.5;
+            setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 140);
+            
+            // Soft knockback away from aura center
+            const kbDir = enemy.mesh.position.clone().sub(aura.pos).normalize();
+            kbDir.y = 0.2;
+            enemy.mesh.position.addScaledVector(kbDir, aura.knockbackForce);
+            spawnParticleBurst(enemy.mesh.position, 8, "smooth");
+          }
+        }
+
+        if (aura.currentRadius >= aura.maxRadius) {
+          scene.remove(aura.mesh);
+          aura.mesh.geometry.dispose();
+          aura.mesh.material.dispose();
+          auras.splice(i, 1);
+        }
+      }
+
+      // Update Spells (Focused vs Jagged)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
 
         sp.mesh.position.add(sp.vel);
         sp.life -= 1;
 
-        if (sp.isFracture) {
-          // Sharp Rune Fracture projectile visual
+        if (sp.spellBehavior === "jagged") {
           sp.mesh.rotation.x += 0.3;
           sp.mesh.rotation.y += 0.35;
           if (Math.random() < 0.5) {
@@ -1024,17 +1056,11 @@
               mesh: spark,
               vel: new THREE.Vector3((Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1),
               decay: 0.05,
-              type: "fracture"
+              type: "jagged"
             });
           }
-        } else {
-          // Smooth Rune Fluid projectile: leaving a lingering damage trail
-          sp.mesh.rotation.y += 0.12;
-          sp.trailCooldown -= dt;
-          if (sp.trailCooldown <= 0) {
-            sp.trailCooldown = 0.09;
-            spawnLingeringTrailNode(sp.mesh.position, 1.4, 3.2, 28);
-          }
+        } else if (sp.spellBehavior === "focused") {
+          sp.mesh.rotation.z += 0.4;
         }
 
         // Enemy collision
@@ -1043,11 +1069,11 @@
           if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.35 && enemy.hitCooldown <= 0) {
             hitEnemy = true;
             enemy.hitCooldown = 0.2;
-            const directDamage = sp.isFracture ? 45 : 35;
+            const directDamage = sp.spellBehavior === "focused" ? 60 : 40; // Focused high single-target impact
             enemy.hp = Math.max(0, enemy.hp - directDamage);
             enemy.mesh.material.emissiveIntensity = 4.0;
             setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 140);
-            spawnParticleBurst(sp.mesh.position, 16, sp.isFracture ? "fracture" : "fluid");
+            spawnParticleBurst(sp.mesh.position, 16, sp.spellBehavior === "focused" ? "focused" : "jagged");
             break;
           }
         }
@@ -1093,15 +1119,12 @@
         const reachedTerminalRange = sp.life <= 0;
 
         if (hasDetonated || reachedTerminalRange) {
-          if (sp.isFracture) {
-            // Fracture Trait: On impact or terminal range, shatters into 3-5 high-velocity ricocheting shards
-            spawnFractureShards(sp.mesh.position, hitNormal);
-            showBuffNotification(`💎 Fracture Shatter! Ricocheting Shards Launched!`, "#ff007f", 2.2);
+          if (sp.spellBehavior === "jagged") {
+            // Jagged Trait: Splits into piercing shards that ricochet once off walls/obstacles
+            spawnPiercingShards(sp.mesh.position, hitNormal);
+            showBuffNotification(`⚡ Jagged Fracture: Piercing Shards Launched!`, "#ff007f", 2.2);
           } else {
-            // Fluid Trait: Leaves a larger lingering damage puddle on impact/terminal range
-            spawnLingeringTrailNode(sp.mesh.position, 2.6, 4.0, 36);
-            spawnParticleBurst(sp.mesh.position, 18, "fluid");
-            showBuffNotification(`🌊 Fluid Trail Residual Zone Deployed!`, "#00f5d4", 2.2);
+            spawnParticleBurst(sp.mesh.position, 18, "focused");
           }
 
           scene.remove(sp.mesh);
@@ -1113,7 +1136,7 @@
         }
       }
 
-      // Update Crystalline Shards (Fracture trait ricochets & localized kinetic damage)
+      // Update Piercing Shards (Jagged trait ricochets)
       for (let s = shards.length - 1; s >= 0; s--) {
         const sh = shards[s];
         sh.mesh.position.addScaledVector(sh.vel, dt * 60);
@@ -1123,17 +1146,17 @@
         sh.mesh.rotation.x += 0.3;
         sh.mesh.rotation.z += 0.2;
 
-        // Ground ricochet
+        // Ground ricochet (once)
         if (sh.mesh.position.y <= 0.15 && sh.bounces > 0) {
           sh.mesh.position.y = 0.15;
           sh.vel.y = -sh.vel.y * 0.78;
           sh.vel.x *= 0.9;
           sh.vel.z *= 0.9;
           sh.bounces--;
-          spawnParticleBurst(sh.mesh.position, 5, "fracture");
+          spawnParticleBurst(sh.mesh.position, 5, "jagged");
         }
 
-        // World pillar ricochet
+        // World pillar ricochet (once)
         for (const p of worldPillars) {
           const dx = sh.mesh.position.x - p.pos.x;
           const dz = sh.mesh.position.z - p.pos.z;
@@ -1153,7 +1176,7 @@
             enemy.hp = Math.max(0, enemy.hp - sh.damage);
             enemy.mesh.material.emissiveIntensity = 3.6;
             setTimeout(() => { if (enemy.mesh) enemy.mesh.material.emissiveIntensity = 1.2; }, 120);
-            spawnParticleBurst(sh.mesh.position, 9, "fracture");
+            spawnParticleBurst(sh.mesh.position, 9, "jagged");
             sh.life = 0;
             break;
           }
@@ -1167,36 +1190,11 @@
         }
       }
 
-      // Update Fluid Lingering Damage Trails
-      for (let t = lingeringTrails.length - 1; t >= 0; t--) {
-        const trail = lingeringTrails[t];
-        trail.life -= dt;
-        trail.mesh.material.opacity = (trail.life / trail.maxLife) * 0.65;
-
-        // Damage enemies in lingering puddle
-        for (const enemy of enemies) {
-          const horizDist = Math.hypot(enemy.mesh.position.x - trail.pos.x, enemy.mesh.position.z - trail.pos.z);
-          if (horizDist < trail.radius + enemy.radius && enemy.mesh.position.y < 2.5) {
-            enemy.hp = Math.max(0, enemy.hp - trail.dps * dt);
-            if (Math.random() < 0.2) {
-              spawnParticleBurst(enemy.mesh.position, 1, "fluid");
-            }
-          }
-        }
-
-        if (trail.life <= 0) {
-          scene.remove(trail.mesh);
-          trail.mesh.geometry.dispose();
-          trail.mesh.material.dispose();
-          lingeringTrails.splice(t, 1);
-        }
-      }
-
       // Update 3D Particles
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.mesh.position.add(p.vel);
-        p.vel.y += p.type === "fluid" ? 0.001 : -0.002;
+        p.vel.y += p.type === "smooth" ? 0.001 : -0.002;
         p.mesh.material.opacity -= p.decay;
         p.mesh.scale.multiplyScalar(0.98);
 
