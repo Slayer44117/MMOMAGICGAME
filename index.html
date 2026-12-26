@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Drawn Rune Realms — Interactive Forest Shrines</title>
+  <title>Drawn Rune Realms — Stroke Geometry &amp; Forest Shrines</title>
   <style>
     body { margin: 0; overflow: hidden; background: #0c1021; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f6ff; user-select: none; }
     #hud {
@@ -43,28 +43,29 @@
     }
     #reticleTraitHud {
       position: fixed;
-      top: calc(50% - 46px);
+      top: calc(50% - 42px);
       left: 50%;
       transform: translateX(-50%) translateY(4px);
-      padding: 6px 16px;
-      border-radius: 14px;
-      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.7px;
       pointer-events: none;
       z-index: 15;
-      background: rgba(10, 16, 32, 0.94);
-      border: 1.5px solid #4cc9f0;
-      box-shadow: 0 0 18px rgba(76, 201, 240, 0.45);
+      background: rgba(10, 16, 32, 0.78);
+      border: 1px solid rgba(76, 201, 240, 0.7);
+      box-shadow: 0 0 12px rgba(76, 201, 240, 0.3);
       white-space: nowrap;
       opacity: 0;
-      transition: opacity 0.18s ease-out, transform 0.18s ease-out, border-color 0.15s ease, color 0.15s ease;
+      transition: opacity 0.2s ease-out, transform 0.2s ease-out, border-color 0.15s ease, color 0.15s ease;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      backdrop-filter: blur(4px);
     }
     #reticleTraitHud.active {
-      opacity: 1;
+      opacity: 0.94;
       transform: translateX(-50%) translateY(0px);
     }
     #drawCanvas {
@@ -149,12 +150,12 @@
     const reticleTraitHud = document.getElementById("reticleTraitHud");
 
     let reticleHideTimeout = null;
-    function updateReticleHud(badgeTitle, subDetail, color, holdDurationMs = 2600) {
+    function updateReticleHud(badgeTitle, subDetail, color, holdDurationMs = 2200) {
       if (reticleHideTimeout) clearTimeout(reticleHideTimeout);
-      reticleTraitHud.innerHTML = `<span>${badgeTitle}</span><span style="opacity:0.86;font-weight:500;font-size:11px;">${subDetail}</span>`;
-      reticleTraitHud.style.borderColor = color;
+      reticleTraitHud.innerHTML = `<span style="text-transform:uppercase;">${badgeTitle}</span><span style="opacity:0.8;font-weight:500;font-size:10.5px;">${subDetail}</span>`;
+      reticleTraitHud.style.borderColor = `${color}aa`;
       reticleTraitHud.style.color = color;
-      reticleTraitHud.style.boxShadow = `0 0 18px ${color}66`;
+      reticleTraitHud.style.boxShadow = `0 0 12px ${color}44`;
       reticleTraitHud.classList.add("active");
       if (holdDurationMs > 0) {
         reticleHideTimeout = setTimeout(() => {
@@ -240,6 +241,8 @@
       enemies.push({
         mesh,
         basePos: pos.clone(),
+        knockbackOffset: new THREE.Vector3(),
+        knockbackVel: new THREE.Vector3(),
         hp: 100,
         maxHp: 100,
         radius: 0.95,
@@ -251,8 +254,8 @@
 
     // Runic Shrines Setup
     const shrineDefinitions = [
-      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Sharp Rune (≥3 Angles <100°): Fracturing Shrapnel Overdrive" },
-      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Stroke (<3 Sharp Corners): Focused Penetration Core" },
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Jagged Rune (>45° Corners): Forked Bolt Overdrive" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Flowing Stroke (Smooth Curve): Resonant Pulse Core" },
       { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Nexus Shrine: Fast-Travel [T] & Mana Surge" }
     ];
 
@@ -268,8 +271,9 @@
     const spriteGuides = [];
     const shockwaves = [];
     const particles = [];
+    const lingeringRings = [];
+    const cracklingTrails = [];
     const loots = [];
-    const trackingShrapnel = [];
     const ambientMana = [];
     const floatingLabels = [];
 
@@ -326,12 +330,12 @@
         color = 0xffbe0b;
         name = "Sunlit Sap Relic";
       } else {
-        const isFracture = type === "fracture";
-        geo = isFracture
+        const isForked = type === "forked";
+        geo = isForked
           ? new THREE.OctahedronGeometry(0.4)
           : new THREE.IcosahedronGeometry(0.35);
-        color = isFracture ? 0xff3366 : 0x00f0ff;
-        name = isFracture ? "Fracturing Spark Core" : "Focused Piercing Prism";
+        color = isForked ? 0xff4d6d : 0x4cc9f0;
+        name = isForked ? "Jagged Storm Spark" : "Flowing Resonance Prism";
       }
 
       const mat = new THREE.MeshStandardMaterial({
@@ -458,7 +462,6 @@
       const group = new THREE.Group();
       group.position.copy(def.pos);
 
-      // Clearing mossy ground disc
       const clearingGeo = new THREE.CircleGeometry(5.2, 24);
       const clearingMat = new THREE.MeshStandardMaterial({
         color: 0x172b24,
@@ -469,7 +472,6 @@
       clearing.position.y = 0.02;
       group.add(clearing);
 
-      // Ancient stone altar
       const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3b4743, roughness: 0.88 });
       const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 0.55, 7), stoneMat);
       pedestal.position.y = 0.275;
@@ -489,7 +491,6 @@
       lintel.position.set(0, 2.75, 0);
       group.add(lintel);
 
-      // Central dormant forest crystal
       const coreMat = new THREE.MeshStandardMaterial({
         color: 0x486058,
         emissive: 0x1d352d,
@@ -501,7 +502,6 @@
       core.position.y = 1.65;
       group.add(core);
 
-      // Interactive threshold ring
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0x70e000,
         side: THREE.DoubleSide,
@@ -513,7 +513,6 @@
       ring.position.y = 0.05;
       group.add(ring);
 
-      // Glowing Moss Group (scales from 0 -> 1 when bloomed via Reverent cast)
       const mossGroup = new THREE.Group();
       mossGroup.scale.setScalar(0.001);
       mossGroup.visible = false;
@@ -531,7 +530,6 @@
         roughness: 0.4
       });
 
-      // Moss cushions around pedestal, pillars, and lintel
       for (let m = 0; m < 14; m++) {
         const a = (m / 14) * Math.PI * 2;
         const r = 1.15 + (m % 3) * 0.45;
@@ -543,7 +541,6 @@
         tuft.position.set(Math.cos(a) * r, 0.52 + (m % 2) * 0.1, Math.sin(a) * r);
         mossGroup.add(tuft);
       }
-      // Climbing moss on arch pillars & lintel
       const climbPositions = [
         [-1.15, 1.2, 0.22], [-1.05, 2.1, -0.2], [1.15, 1.4, 0.22],
         [1.05, 2.2, -0.2], [-0.5, 2.95, 0.2], [0.4, 2.98, -0.15], [0, 3.02, 0.1]
@@ -558,14 +555,12 @@
       });
       group.add(mossGroup);
 
-      // Soft forest sanctuary light
       const shrineLight = new THREE.PointLight(0x70e000, 0, 14);
       shrineLight.position.set(0, 2.4, 0);
       group.add(shrineLight);
 
       scene.add(group);
 
-      // Surround each forest shrine with 4-5 trees forming a grove
       const treeAngles = [0.5, 1.9, 3.3, 4.7, 5.7];
       treeAngles.forEach((ta, ti) => {
         const tDist = 5.4 + (ti % 2) * 1.4;
@@ -576,7 +571,6 @@
         );
       });
 
-      // Populate nearby gathering items around each forest shrine (so scattering is immediately rewarding!)
       for (let g = 0; g < 3; g++) {
         const ga = (g / 3) * Math.PI * 2 + 0.4;
         const gr = 3.2 + (g % 2) * 1.1;
@@ -597,14 +591,14 @@
         mossGroup,
         shrineLight,
         radius: 7.5,
-        state: "dormant", // "dormant" | "bloomed" | "overloaded"
+        state: "dormant",
         overloadTimer: 0,
         mossScale: 0.001,
         pulseTime: Math.random() * Math.PI * 2
       });
     });
 
-    // Spawn Friendly Sprite Guide (created upon Reverent cast)
+    // Spawn Friendly Sprite Guide
     function spawnSpriteGuide(originPos, shrineName) {
       const spriteGroup = new THREE.Group();
       spriteGroup.position.copy(originPos).add(new THREE.Vector3(0, 1.6, 0));
@@ -680,32 +674,95 @@
       spawnParticleBurst(originPos.clone().add(new THREE.Vector3(0, 1.2, 0)), 38, "wind");
     }
 
+    // Crackling Angular Lightning Trail / Chain Arc in 3D (for Forked Bolt)
+    function spawnCracklingArc(startPos, endPos, colorHex = 0xffbe0b, segments = 5, jitter = 0.35, duration = 0.24) {
+      const points = [startPos.clone()];
+      const dir = endPos.clone().sub(startPos);
+      const len = dir.length();
+      const perp1 = new THREE.Vector3(1, 0, 0);
+      if (Math.abs(dir.clone().normalize().dot(perp1)) > 0.9) perp1.set(0, 1, 0);
+      const axisA = dir.clone().cross(perp1).normalize();
+      const axisB = dir.clone().cross(axisA).normalize();
+
+      for (let i = 1; i < segments; i++) {
+        const t = i / segments;
+        const p = startPos.clone().lerp(endPos, t);
+        const offsetScale = jitter * Math.min(1, len * 0.35);
+        p.addScaledVector(axisA, (Math.random() - 0.5) * 2 * offsetScale);
+        p.addScaledVector(axisB, (Math.random() - 0.5) * 2 * offsetScale);
+        points.push(p);
+      }
+      points.push(endPos.clone());
+
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 1.0
+      });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+
+      cracklingTrails.push({
+        line,
+        life: duration,
+        maxLife: duration
+      });
+    }
+
+    // Lingering Particle Ring in 3D (for Resonant Pulse)
+    function spawnLingeringRing(pos, orientQuat = null, startRadius = 0.45, maxScale = 3.2, colorHex = 0x4cc9f0, lifeSec = 0.85) {
+      const ringGeo = new THREE.RingGeometry(startRadius, startRadius + 0.16, 28);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.78
+      });
+      const mesh = new THREE.Mesh(ringGeo, ringMat);
+      mesh.position.copy(pos);
+      if (orientQuat) {
+        mesh.quaternion.copy(orientQuat);
+      } else {
+        mesh.rotation.x = -Math.PI / 2;
+      }
+      scene.add(mesh);
+
+      lingeringRings.push({
+        mesh,
+        scale: 1,
+        growRate: (maxScale - 1) / lifeSec,
+        life: lifeSec,
+        maxLife: lifeSec
+      });
+    }
+
     // 3D feedback labels
     function spawnCastFeedbackLabel(text, worldPos, color) {
       floatingLabels.push({
         text,
         pos: worldPos.clone(),
         color,
-        life: 1.5,
-        maxLife: 1.5
+        life: 1.4,
+        maxLife: 1.4
       });
     }
 
     // Particle factory
     function spawnParticleBurst(origin, count, type) {
       for (let i = 0; i < count; i++) {
-        let color = 0x00f0ff;
+        let color = 0x4cc9f0;
         let scale = 0.2;
         let speed = 0.14;
 
-        if (type === "fracture" || type === "shrapnel") {
-          color = Math.random() > 0.4 ? 0xff3366 : 0xffcc00;
-          scale = 0.16 + Math.random() * 0.16;
-          speed = 0.25 + Math.random() * 0.28;
-        } else if (type === "focused") {
-          color = Math.random() > 0.3 ? 0x00f0ff : 0x70e000;
-          scale = 0.14 + Math.random() * 0.14;
-          speed = 0.12 + Math.random() * 0.15;
+        if (type === "forked" || type === "spark") {
+          color = Math.random() > 0.38 ? 0xff4d6d : 0xffbe0b;
+          scale = 0.13 + Math.random() * 0.14;
+          speed = 0.24 + Math.random() * 0.26;
+        } else if (type === "pulse") {
+          color = Math.random() > 0.3 ? 0x4cc9f0 : 0x80ffdb;
+          scale = 0.15 + Math.random() * 0.14;
+          speed = 0.10 + Math.random() * 0.13;
         } else if (type === "aether") {
           color = 0x9d4edd;
           scale = 0.2 + Math.random() * 0.15;
@@ -721,7 +778,7 @@
         }
 
         const mesh = new THREE.Mesh(
-          (type === "fracture" || type === "shrapnel")
+          (type === "forked" || type === "spark")
             ? new THREE.TetrahedronGeometry(scale)
             : new THREE.DodecahedronGeometry(scale),
           new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
@@ -748,45 +805,6 @@
           type
         });
       }
-    }
-
-    // Corner Sharpness Fracture: Spawns tracking shrapnel sparks upon impact
-    function spawnFractureShrapnel(pos, count = 8, hitNormal = null) {
-      for (let s = 0; s < count; s++) {
-        const geo = new THREE.TetrahedronGeometry(0.18);
-        const mat = new THREE.MeshStandardMaterial({
-          color: s % 2 === 0 ? 0xff3366 : 0xffea00,
-          emissive: s % 2 === 0 ? 0xff0055 : 0xffcc00,
-          emissiveIntensity: 2.8,
-          roughness: 0.15,
-          metalness: 0.85
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(pos);
-
-        const yawSpread = ((s / count) * Math.PI * 2) + (Math.random() - 0.5) * 0.5;
-        const vel = new THREE.Vector3(
-          Math.cos(yawSpread),
-          0.3 + Math.random() * 0.5,
-          Math.sin(yawSpread)
-        ).normalize();
-        if (hitNormal) {
-          vel.addScaledVector(hitNormal, 0.45).normalize();
-        }
-        vel.multiplyScalar(0.48 + Math.random() * 0.2);
-
-        scene.add(mesh);
-        trackingShrapnel.push({
-          mesh,
-          vel,
-          speed: 0.55 + Math.random() * 0.2,
-          damage: 26,
-          life: 2.4,
-          maxLife: 2.4,
-          targetEnemy: null
-        });
-      }
-      spawnParticleBurst(pos, 26, "fracture");
     }
 
     // Player State & Controls
@@ -838,7 +856,7 @@
     }
 
     function applyManaBuff(type, name, durationSec) {
-      const color = type === "fracture" ? "#ff3366" : "#00f0ff";
+      const color = type === "forked" ? "#ff4d6d" : "#4cc9f0";
       manaBuff = {
         type,
         name,
@@ -851,19 +869,19 @@
 
     // 2D Canvas Sparks at detected sharp corners
     const hudCanvasSparks = [];
-    function emitHudSparksAt(x, y, count = 14, color = "#ffea00") {
+    function emitHudSparksAt(x, y, count = 12, color = "#ffbe0b") {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const spd = 1.6 + Math.random() * 4.2;
+        const spd = 1.6 + Math.random() * 4.0;
         hudCanvasSparks.push({
           x,
           y,
           vx: Math.cos(angle) * spd,
           vy: Math.sin(angle) * spd,
-          size: 2.2 + Math.random() * 3.0,
+          size: 2.0 + Math.random() * 2.8,
           alpha: 1.0,
-          decay: 0.038 + Math.random() * 0.032,
-          color: i % 2 === 0 ? color : "#ff3366"
+          decay: 0.04 + Math.random() * 0.03,
+          color: i % 2 === 0 ? color : "#ff4d6d"
         });
       }
     }
@@ -904,7 +922,7 @@
         if (nearForest) {
           updateReticleHud(traits.forestBadgeTitle, traits.forestSubDetail, traits.forestColor, 0);
         } else {
-          updateReticleHud(traits.badgeTitle, traits.subDetail, traits.color, 0);
+          updateReticleHud(traits.traitTag, traits.subDetail, traits.color, 0);
         }
       }
     });
@@ -924,7 +942,7 @@
           const cornerKey = `${Math.round(sc.x / 18)}_${Math.round(sc.y / 18)}`;
           if (!knownCornerKeys.has(cornerKey)) {
             knownCornerKeys.add(cornerKey);
-            emitHudSparksAt(sc.x, sc.y, 16, "#ffea00");
+            emitHudSparksAt(sc.x, sc.y, 14, "#ffbe0b");
           }
         });
 
@@ -932,29 +950,34 @@
         if (nearForest) {
           updateReticleHud(traits.forestBadgeTitle, traits.forestSubDetail, traits.forestColor, 0);
         } else {
-          updateReticleHud(traits.badgeTitle, traits.subDetail, traits.color, 0);
+          updateReticleHud(traits.traitTag, traits.subDetail, traits.color, 0);
         }
       }
     });
 
-    // Stroke Trait Analysis Engine (Enhanced with Cycle Improvement: Stroke Sharpness Mutation):
-    // 1) Corner Sharpness (sharp corners >65° turns / <115° angle -> Crystalline Fracture / Split Shards vs Vortex Flow / Smooth Arcs)
-    // 2) Bounding Size & Average Drawing Speed (Large+Slow -> Reverent vs Small+Rapid -> Aggressive)
+    // Stroke-Angle & Curvature Analyzer:
+    // 1) Sample consecutive stroke segments (~14px spacing to reject micro-jitter)
+    // 2) Count vertices where turning angle exceeds ~45° (`cornerCount`)
+    // 3) Compute normalized sharpness ratio (`cornerCount / totalLength`)
+    //    High Sharpness -> "Jagged" -> Forked Bolt (fast, narrow hitbox, crackling trail, chain/ricochet)
+    //    Low Sharpness  -> "Flowing" -> Resonant Pulse (slower, wider AoE wave, lingering rings, knockback)
+    // 4) Also tracks bounding size & drawing speed for Forest Shrines (Reverent vs Aggressive)
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
-          sharpCornerCount: 0,
+          cornerCount: 0,
+          totalLength: 0,
           sharpnessRatio: 0,
           isSharp: false,
-          spellBehavior: "focused",
-          badgeTitle: "🌀 Vortex Flow Bolt",
-          subDetail: "(Smooth Arc • Continuous Pierce & Trails)",
-          traitLabel: "Vortex Flow Bolt",
-          color: "#00f0ff",
+          spellBehavior: "pulse",
+          traitTag: "Flowing",
+          badgeTitle: "〰️ Flowing • Resonant Pulse",
+          subDetail: "Resonant Pulse (Wide AoE Wave)",
+          traitLabel: "Flowing — Resonant Pulse",
+          color: "#4cc9f0",
           sharpCorners: [],
           boundingSize: 0,
           avgSpeed: 0,
-          pathLength: 0,
           castStyle: "balanced",
           forestBadgeTitle: "🌿 Forest Cast: Balanced",
           forestSubDetail: "(Large & Slow = Reverent • Small & Fast = Aggressive)",
@@ -962,9 +985,9 @@
         };
       }
 
-      // Compute bounding box, path length, and average speed (px/sec)
+      // Compute bounding box, total stroke length, and average speed (px/sec)
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      let pathLength = 0;
+      let totalLength = 0;
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
         if (p.x < minX) minX = p.x;
@@ -972,59 +995,58 @@
         if (p.y < minY) minY = p.y;
         if (p.y > maxY) maxY = p.y;
         if (i > 0) {
-          pathLength += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+          totalLength += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
         }
       }
       const boundingSize = Math.hypot(maxX - minX, maxY - minY);
       const durationSec = Math.max(0.05, (pts[pts.length - 1].t - pts[0].t) / 1000);
-      const avgSpeed = pathLength / durationSec;
+      const avgSpeed = totalLength / durationSec;
 
       // Classify Size + Speed cast style for Forest Shrines
       let castStyle = "balanced";
       let forestBadgeTitle = "🌿 Forest Cast: Neutral";
-      let forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s • Draw Large+Slow or Small+Fast)`;
+      let forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s • Large+Slow or Small+Fast)`;
       let forestColor = "#a8dadc";
 
-      if (boundingSize >= 210 && avgSpeed <= 520 && pathLength >= 180) {
+      if (boundingSize >= 210 && avgSpeed <= 520 && totalLength >= 180) {
         castStyle = "reverent";
         forestBadgeTitle = "🌿 Reverent Cast (Large & Slow)";
         forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s • Moss Bloom & Guide)`;
         forestColor = "#70e000";
-      } else if (boundingSize <= 190 && avgSpeed >= 650 && pathLength >= 24) {
+      } else if (boundingSize <= 190 && avgSpeed >= 650 && totalLength >= 24) {
         castStyle = "aggressive";
         forestBadgeTitle = "💨 Aggressive Cast (Small & Rapid)";
         forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s • Kinetic Wind Overload)`;
         forestColor = "#ff9e00";
       }
 
-      // Filter micro-jitter by spacing points (~16px) for corner sharpness
-      const simplified = [pts[0]];
+      // Sample consecutive stroke segments (~14px apart) to measure clean turning angles
+      const sampled = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
-        const prev = simplified[simplified.length - 1];
-        if (Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) >= 16) {
-          simplified.push(pts[i]);
+        const prev = sampled[sampled.length - 1];
+        if (Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) >= 14) {
+          sampled.push(pts[i]);
         }
       }
-      if (pts.length > 1 && simplified[simplified.length - 1] !== pts[pts.length - 1]) {
-        const last = simplified[simplified.length - 1];
+      if (pts.length > 1 && sampled[sampled.length - 1] !== pts[pts.length - 1]) {
+        const last = sampled[sampled.length - 1];
         const end = pts[pts.length - 1];
-        if (Math.hypot(end.x - last.x, end.y - last.y) >= 10) {
-          simplified.push(end);
+        if (Math.hypot(end.x - last.x, end.y - last.y) >= 8) {
+          sampled.push(end);
         }
       }
 
       const sharpCorners = [];
-      let totalTurns = 0;
-      let sharpTurns = 0;
+      let cornerCount = 0;
 
-      for (let i = 1; i < simplified.length - 1; i++) {
+      for (let i = 1; i < sampled.length - 1; i++) {
         const u = {
-          x: simplified[i].x - simplified[i - 1].x,
-          y: simplified[i].y - simplified[i - 1].y
+          x: sampled[i].x - sampled[i - 1].x,
+          y: sampled[i].y - sampled[i - 1].y
         };
         const v = {
-          x: simplified[i + 1].x - simplified[i].x,
-          y: simplified[i + 1].y - simplified[i].y
+          x: sampled[i + 1].x - sampled[i].x,
+          y: sampled[i + 1].y - sampled[i].y
         };
         const magU = Math.hypot(u.x, u.y);
         const magV = Math.hypot(v.x, v.y);
@@ -1032,37 +1054,44 @@
         if (magU > 1e-4 && magV > 1e-4) {
           const dot = Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / (magU * magV)));
           const angleRad = Math.acos(dot);
-          const turnAngleDeg = (angleRad * 180) / Math.PI; // Turn angle (0° = straight, 180° = hairpin)
-          
-          totalTurns++;
-          // Sharp Corners Rule: >65° turns (corresponding to interior angle <115°)
-          if (turnAngleDeg >= 65) {
-            sharpTurns++;
+          const turnAngleDeg = (angleRad * 180) / Math.PI;
+
+          // Vertex counts as a sharp corner when turning angle exceeds ~45°
+          if (turnAngleDeg > 45) {
+            cornerCount++;
             sharpCorners.push({
-              x: simplified[i].x,
-              y: simplified[i].y,
+              x: sampled[i].x,
+              y: sampled[i].y,
               angle: turnAngleDeg
             });
           }
         }
       }
 
-      const sharpnessRatio = totalTurns > 0 ? (sharpTurns / totalTurns) : 0;
-      // High Sharpness threshold for Crystalline Fracture / Split Shards mutation
-      const isSharp = sharpTurns >= 2 || sharpnessRatio >= 0.4;
-      const spellBehavior = isSharp ? "fracture" : "focused";
-      const traitLabel = isSharp ? "Crystalline Fracture Shards" : "Vortex Flow Torrent";
-      const color = isSharp ? "#ff3366" : "#00f0ff";
-      const badgeTitle = isSharp ? "💥 Crystalline Fracture (Split Shards)" : "🌀 Vortex Flow (Piercing Torrent)";
+      // Normalized sharpness ratio: corners / totalLength (corners per pixel)
+      const sharpnessRatio = totalLength > 1 ? (cornerCount / totalLength) : 0;
+      const sharpnessPer100 = sharpnessRatio * 100;
+
+      // High Sharpness threshold: requires sharp corners AND meaningful corner density along the path
+      const isSharp = (cornerCount >= 2 && sharpnessRatio >= 0.004) || (cornerCount >= 1 && sharpnessRatio >= 0.011);
+
+      const spellBehavior = isSharp ? "forked" : "pulse";
+      const traitTag = isSharp ? "⚡ Jagged" : "〰️ Flowing";
+      const color = isSharp ? "#ff4d6d" : "#4cc9f0";
+      const badgeTitle = isSharp ? "⚡ Jagged • Forked Bolt" : "〰️ Flowing • Resonant Pulse";
       const subDetail = isSharp
-        ? `(${sharpTurns} Sharp Turns >65° • Burst Shards on Impact)`
-        : `(Smooth Arcs • Continuous Pierce & Elemental Trails)`;
+        ? `Forked Bolt (${cornerCount} corners • ${sharpnessPer100.toFixed(1)}/100px)`
+        : `Resonant Pulse (${cornerCount} corners • Smooth AoE Wave)`;
+      const traitLabel = isSharp ? "Jagged — Forked Bolt" : "Flowing — Resonant Pulse";
 
       return {
-        sharpCornerCount: sharpTurns,
+        cornerCount,
+        totalLength,
         sharpnessRatio,
+        sharpnessPer100,
         isSharp,
         spellBehavior,
+        traitTag,
         traitLabel,
         badgeTitle,
         subDetail,
@@ -1070,7 +1099,6 @@
         sharpCorners,
         boundingSize,
         avgSpeed,
-        pathLength,
         castStyle,
         forestBadgeTitle,
         forestSubDetail,
@@ -1080,12 +1108,11 @@
 
     function processDrawnGesture(stroke) {
       if (stroke.length < 3) {
-        updateReticleHud("🌀 Vortex Flow", "(Draw Stroke to Cast)", "#00f0ff", 1200);
+        updateReticleHud("〰️ Flowing", "Resonant Pulse (Draw Stroke to Cast)", "#4cc9f0", 1200);
         return;
       }
       const traits = parseStrokeTraits(stroke);
 
-      // Check proximity to both Forest Shrines and Runic Shrines
       let nearestForestShrine = null;
       let minForestDist = Infinity;
       for (const fsh of forestShrines) {
@@ -1106,18 +1133,17 @@
         }
       }
 
-      // Prioritize dormant forest shrine if player is closer to it (or inside its radius)
       if (nearestForestShrine && nearestForestShrine.state === "dormant" && minForestDist <= minRunicDist) {
         updateReticleHud(traits.forestBadgeTitle, traits.forestSubDetail, traits.forestColor, 2600);
         const reacted = reactForestShrineToSpell(nearestForestShrine, traits);
         if (!reacted) {
-          // Balanced stroke still casts a spell normally while informing the player
           castFreeSpell(traits);
         }
         return;
       }
 
-      updateReticleHud(traits.badgeTitle, traits.subDetail, traits.color, 2600);
+      // Subtle trait tag near the reticle on cast ("Jagged" vs "Flowing")
+      updateReticleHud(traits.traitTag, traits.subDetail, traits.color, 2100);
 
       if (nearestRunicShrine) {
         reactShrineToSpell(nearestRunicShrine, traits);
@@ -1128,7 +1154,6 @@
 
     function reactForestShrineToSpell(shrine, traits) {
       if (traits.castStyle === "reverent") {
-        // Reverent cast (Large & Slow): Shrine blooms with glowing moss, permanently increases max mana, spawns friendly sprite guide
         shrine.state = "bloomed";
         shrine.mossGroup.visible = true;
         shrine.mossScale = 0.05;
@@ -1141,7 +1166,6 @@
         shrine.shrineLight.color.setHex(0x70e000);
         shrine.shrineLight.intensity = 2.4;
 
-        // Permanently increase maximum mana pool & restore to full
         maxMana += 35;
         currentMana = maxMana;
 
@@ -1155,7 +1179,6 @@
       }
 
       if (traits.castStyle === "aggressive") {
-        // Aggressive cast (Small & Rapid): Shrine overloads, harmless kinetic wind knocks player back & scatters nearby gathering items
         shrine.state = "overloaded";
         shrine.overloadTimer = 4.5;
         shrine.core.material.color.setHex(0xffbe0b);
@@ -1166,7 +1189,6 @@
         shrine.shrineLight.color.setHex(0x90e0ef);
         shrine.shrineLight.intensity = 3.0;
 
-        // Knock player back horizontally away from shrine
         const pushDir = new THREE.Vector3(
           camera.position.x - shrine.pos.x,
           0,
@@ -1180,7 +1202,6 @@
         pushDir.normalize();
         playerKnockbackVel.copy(pushDir.multiplyScalar(22));
 
-        // Scatter nearby gathering items (loots & ambient mana motes within 16m)
         let scatteredCount = 0;
         const scatterRadius = 16;
 
@@ -1225,7 +1246,6 @@
         return true;
       }
 
-      // Balanced stroke near a dormant forest shrine: nudge player toward experimenting with size & speed
       showBuffNotification(`🌿 ${shrine.name} stirs! Try a LARGE & SLOW (Reverent) or SMALL & FAST (Aggressive) stroke.`, "#a8dadc", 3.0);
       return false;
     }
@@ -1234,13 +1254,13 @@
       shrine.awakened = true;
       shrine.waypointUnlocked = true;
 
-      const isFracture = traits.spellBehavior === "fracture";
-      const reaction = isFracture ? "fracture" : "focused";
-      const buffName = isFracture
-        ? "Crystalline Fracture Resonance (+Split Shards Overdrive)"
-        : "Vortex Flow Resonance (+Continuous Pierce & Trails)";
-      const glowHex = isFracture ? 0xff3366 : 0x00f0ff;
-      const emissiveHex = isFracture ? 0xd00000 : 0x007f5f;
+      const isForked = traits.spellBehavior === "forked";
+      const reaction = isForked ? "forked" : "pulse";
+      const buffName = isForked
+        ? "Jagged Storm Resonance (+Bolt Speed & Chain Power)"
+        : "Flowing Pulse Resonance (+Wave Radius & Knockback)";
+      const glowHex = isForked ? 0xff4d6d : 0x4cc9f0;
+      const emissiveHex = isForked ? 0xd90429 : 0x0077b6;
 
       shrine.reactionType = reaction;
       shrine.core.material.color.setHex(glowHex);
@@ -1262,7 +1282,9 @@
       updateHudStats();
     }
 
-    // Cast spell with behavior mutated by Stroke Sharpness (Crystalline Fracture vs Vortex Flow)
+    // Cast spell dynamically shaped by Stroke Corner Sharpness:
+    // - High Sharpness ("Jagged") -> Forked Bolt (fast, narrow hitbox, crackling angular trail, chain/ricochet to 1 nearby target)
+    // - Low Sharpness ("Flowing") -> Resonant Pulse (slower, wide AoE wave, lingering particle rings, knockback)
     function castFreeSpell(traits) {
       const manaCost = 10;
       const hasFullMana = currentMana >= manaCost;
@@ -1273,93 +1295,156 @@
       camera.getWorldDirection(forward);
 
       const castOrigin = camera.position.clone().addScaledVector(forward, 1.35);
-      spawnCastFeedbackLabel(traits.traitLabel, castOrigin, traits.color);
+      const isForked = traits.spellBehavior === "forked";
 
-      const isFracture = traits.spellBehavior === "fracture";
-      let mesh;
-
-      if (isFracture) {
-        // Mechanic 2: Crystalline Fracture (Sharp Corners / High Sharpness)
+      if (isForked) {
+        // FORKED BOLT: faster velocity, narrower hitbox, crackling angular trail, chain/ricochet to 1 nearby target on hit
         const group = new THREE.Group();
-        const coreGeo = new THREE.OctahedronGeometry(0.32, 0);
-        const coreMat = new THREE.MeshStandardMaterial({
-          color: 0xff3366,
-          emissive: 0xff0055,
-          emissiveIntensity: hasFullMana ? 3.5 : 2.0,
-          roughness: 0.1,
+        const spearGeo = new THREE.ConeGeometry(0.11, 1.05, 4);
+        spearGeo.rotateX(Math.PI / 2);
+        const boltMat = new THREE.MeshStandardMaterial({
+          color: 0xff4d6d,
+          emissive: 0xffbe0b,
+          emissiveIntensity: hasFullMana ? 3.8 : 2.2,
+          roughness: 0.12,
           metalness: 0.9,
           flatShading: true
         });
-        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-        group.add(coreMesh);
+        const spearMesh = new THREE.Mesh(spearGeo, boltMat);
+        group.add(spearMesh);
 
-        for (let j = 0; j < 3; j++) {
-          const shardGeo = new THREE.TetrahedronGeometry(0.12);
-          const shardMesh = new THREE.Mesh(shardGeo, coreMat);
-          const a = (j / 3) * Math.PI * 2;
-          shardMesh.position.set(Math.cos(a) * 0.35, Math.sin(a) * 0.35, 0);
-          group.add(shardMesh);
+        // Angular forked prongs
+        for (let f = 0; f < 2; f++) {
+          const prongGeo = new THREE.TetrahedronGeometry(0.12);
+          const prong = new THREE.Mesh(prongGeo, boltMat);
+          prong.position.set(f === 0 ? -0.14 : 0.14, f === 0 ? 0.08 : -0.08, -0.25);
+          group.add(prong);
         }
 
-        mesh = group;
-        const speed = 1.6;
+        group.position.copy(castOrigin);
+        group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
+        scene.add(group);
+
+        const speed = manaBuff && manaBuff.type === "forked" ? 3.25 : 2.8;
         const velocity = forward.clone().multiplyScalar(speed);
-        mesh.position.copy(castOrigin);
-        scene.add(mesh);
 
         spells.push({
-          mesh,
+          mesh: group,
           vel: velocity,
           speed,
-          spellBehavior: "fracture",
-          pierceRemaining: 0,
-          piercedObjects: new Set(),
-          life: 95,
-          maxLife: 95,
+          hitRadius: 0.28, // Narrower hitbox
+          spellBehavior: "forked",
+          ricochetsRemaining: 1, // Brief chain/ricochet to 1 nearby target on hit
+          lastTrailPos: castOrigin.clone(),
+          life: 85,
+          maxLife: 85,
           traits
         });
-        showBuffNotification(`💥 Crystalline Fracture cast! Bursts into high-speed splinter shards upon impact.`, "#ff3366", 2.2);
+        showBuffNotification(`⚡ Jagged — Forked Bolt! High velocity, narrow strike, chains to 1 nearby target.`, "#ff4d6d", 2.0);
       } else {
-        // Mechanic 3: Vortex Flow (Smooth Arcs / Low Sharpness)
+        // RESONANT PULSE: slower, wider AoE wave, lingering particle rings, knockback
         const group = new THREE.Group();
-        const spearGeo = new THREE.ConeGeometry(0.18, 1.4, 6);
-        spearGeo.rotateX(Math.PI / 2);
-        const spearMat = new THREE.MeshStandardMaterial({
-          color: 0x00f0ff,
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: 0x4cc9f0,
           emissive: 0x00b4d8,
-          emissiveIntensity: hasFullMana ? 3.2 : 1.9,
-          roughness: 0.1,
-          metalness: 0.8
+          emissiveIntensity: hasFullMana ? 3.0 : 1.8,
+          roughness: 0.18,
+          metalness: 0.5,
+          transparent: true,
+          opacity: 0.92
         });
-        const spear = new THREE.Mesh(spearGeo, spearMat);
-        group.add(spear);
+        const orbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), coreMat);
+        group.add(orbMesh);
 
-        const focusRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.3, 0.04, 8, 20),
-          new THREE.MeshBasicMaterial({ color: 0x72efdd, transparent: true, opacity: 0.9 })
+        const outerWaveRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.72, 0.07, 10, 28),
+          new THREE.MeshBasicMaterial({ color: 0x80ffdb, transparent: true, opacity: 0.85 })
         );
-        group.add(focusRing);
+        group.add(outerWaveRing);
 
-        mesh = group;
-        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
+        const innerWaveRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.48, 0.05, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.9 })
+        );
+        group.add(innerWaveRing);
 
-        const speed = 2.45;
+        group.position.copy(castOrigin);
+        group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
+        scene.add(group);
+
+        const speed = 1.18; // Slower projectile velocity
         const velocity = forward.clone().multiplyScalar(speed);
-        mesh.position.copy(castOrigin);
-        scene.add(mesh);
 
         spells.push({
-          mesh,
+          mesh: group,
           vel: velocity,
           speed,
-          spellBehavior: "focused",
-          pierceRemaining: 4, // Vortex Flow continuous pierce count
-          piercedObjects: new Set(),
-          life: 180,
-          maxLife: 180,
+          hitRadius: 1.15, // Wider wave hitbox
+          spellBehavior: "pulse",
+          ringTimer: 0,
+          life: 145,
+          maxLife: 145,
           traits
         });
-        showBuffNotification(`🌀 Vortex Flow cast! Continuous pierce with lingering elemental trails.`, "#00f0ff", 2.2);
+        showBuffNotification(`〰️ Flowing — Resonant Pulse! Wide AoE wave with lingering rings & knockback.`, "#4cc9f0", 2.0);
+      }
+    }
+
+    function triggerResonantPulseWave(originPos, forwardDir, hasBuff) {
+      const aoeRadius = hasBuff ? 7.0 : 5.4;
+      const damage = hasBuff ? 52 : 42;
+      const knockbackForce = hasBuff ? 21 : 16;
+
+      // Expanding AoE shockwave rings
+      for (let r = 0; r < 3; r++) {
+        const ringGeo = new THREE.RingGeometry(0.45, 0.85, 32);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: r % 2 === 0 ? 0x4cc9f0 : 0x80ffdb,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.88
+        });
+        const mesh = new THREE.Mesh(ringGeo, ringMat);
+        mesh.position.copy(originPos);
+        if (r === 1) mesh.quaternion.copy(camera.quaternion);
+        else mesh.rotation.x = -Math.PI / 2;
+        scene.add(mesh);
+
+        shockwaves.push({
+          mesh,
+          scale: 1,
+          growSpeed: 10 + r * 4,
+          life: 0.55 + r * 0.18,
+          maxLife: 0.55 + r * 0.18
+        });
+      }
+
+      // Lingering particle rings
+      spawnLingeringRing(originPos, null, 0.7, aoeRadius * 0.85, 0x4cc9f0, 1.05);
+      spawnLingeringRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), camera.quaternion, 0.55, aoeRadius * 0.65, 0x80ffdb, 0.9);
+      spawnParticleBurst(originPos, 26, "pulse");
+
+      // Wide AoE damage & knockback on all enemies in wave radius
+      let hitCount = 0;
+      for (const enemy of enemies) {
+        if (enemy.respawnTimer > 0) continue;
+        const dist = enemy.mesh.position.distanceTo(originPos);
+        if (dist <= aoeRadius + enemy.radius) {
+          hitCount++;
+          damageEnemy(enemy, damage, 0x4cc9f0);
+
+          const pushDir = enemy.mesh.position.clone().sub(originPos);
+          pushDir.y *= 0.25;
+          if (pushDir.lengthSq() < 0.04) {
+            pushDir.copy(forwardDir);
+          }
+          pushDir.normalize();
+          enemy.knockbackVel.addScaledVector(pushDir, knockbackForce);
+        }
+      }
+
+      if (hitCount > 0) {
+        spawnCastFeedbackLabel(`〰️ Resonant Wave (${hitCount} hit!)`, originPos.clone().add(new THREE.Vector3(0, 1.0, 0)), "#4cc9f0");
       }
     }
 
@@ -1429,9 +1514,9 @@
         dctx.strokeStyle = strokeColor;
         dctx.lineWidth = nearForest
           ? (traits.castStyle === "reverent" ? 5.2 : (traits.castStyle === "aggressive" ? 3.2 : 4.0))
-          : (traits.isSharp ? 4.5 : 3.8);
+          : (traits.isSharp ? 4.2 : 4.0);
         dctx.lineCap = "round";
-        dctx.lineJoin = "round";
+        dctx.lineJoin = traits.isSharp ? "miter" : "round";
         dctx.beginPath();
         currentStroke.forEach((pt, idx) => {
           if (idx === 0) dctx.moveTo(pt.x, pt.y);
@@ -1439,29 +1524,29 @@
         });
         dctx.stroke();
 
-        // Tag detected sharp corners (>65° turns) on canvas
+        // Highlight detected sharp corners (>45° turns) on canvas
         traits.sharpCorners.forEach((sc) => {
           dctx.save();
           dctx.translate(sc.x, sc.y);
           dctx.rotate(Math.PI / 4);
-          dctx.strokeStyle = "#ffea00";
-          dctx.lineWidth = 2.5;
-          dctx.fillStyle = "rgba(255, 51, 102, 0.9)";
-          dctx.shadowBlur = 12;
-          dctx.shadowColor = "#ff3366";
+          dctx.strokeStyle = "#ffbe0b";
+          dctx.lineWidth = 2;
+          dctx.fillStyle = "rgba(255, 77, 109, 0.9)";
+          dctx.shadowBlur = 10;
+          dctx.shadowColor = "#ff4d6d";
           dctx.beginPath();
-          dctx.rect(-6, -6, 12, 12);
+          dctx.rect(-5, -5, 10, 10);
           dctx.fill();
           dctx.stroke();
           dctx.restore();
 
-          dctx.font = "bold 11px 'Segoe UI', sans-serif";
-          dctx.fillStyle = "#ffea00";
-          dctx.fillText(`⚡ Turn ${Math.round(sc.angle)}°`, sc.x + 11, sc.y + 4);
+          dctx.font = "bold 10.5px 'Segoe UI', sans-serif";
+          dctx.fillStyle = "#ffbe0b";
+          dctx.fillText(`⚡ ${Math.round(sc.angle)}°`, sc.x + 10, sc.y + 4);
         });
 
         const lastPt = currentStroke[currentStroke.length - 1];
-        dctx.font = "bold 13px 'Segoe UI', sans-serif";
+        dctx.font = "bold 12.5px 'Segoe UI', sans-serif";
         dctx.fillStyle = strokeColor;
         dctx.shadowBlur = 8;
         dctx.shadowColor = "#000000";
@@ -1481,25 +1566,21 @@
           dctx.save();
           dctx.globalAlpha = Math.min(1, progress * 1.5);
           dctx.textAlign = "center";
-          dctx.font = "800 15px 'Segoe UI', system-ui, sans-serif";
-          dctx.shadowBlur = 16;
+          dctx.font = "800 13px 'Segoe UI', system-ui, sans-serif";
+          dctx.shadowBlur = 12;
           dctx.shadowColor = fl.color;
 
-          let tagText = fl.text;
-          if (fl.text === "Crystalline Fracture Shards") tagText = "💥 CRYSTALLINE FRACTURE (SPLIT SHARDS)";
-          else if (fl.text === "Vortex Flow Torrent") tagText = "🌀 VORTEX FLOW (PIERCING TORRENT)";
-
-          const width = dctx.measureText(tagText).width;
-          dctx.fillStyle = "rgba(10, 16, 32, 0.88)";
+          const width = dctx.measureText(fl.text).width;
+          dctx.fillStyle = "rgba(10, 16, 32, 0.85)";
           dctx.strokeStyle = fl.color;
-          dctx.lineWidth = 2;
+          dctx.lineWidth = 1.5;
           dctx.beginPath();
-          dctx.roundRect(sx - (width / 2) - 12, sy - 20, width + 24, 28, 8);
+          dctx.roundRect(sx - (width / 2) - 10, sy - 18, width + 20, 24, 7);
           dctx.fill();
           dctx.stroke();
 
           dctx.fillStyle = fl.color;
-          dctx.fillText(tagText, sx, sy - 1);
+          dctx.fillText(fl.text, sx, sy - 2);
           dctx.restore();
         }
       }
@@ -1516,7 +1597,7 @@
           dctx.save();
           dctx.fillStyle = "rgba(12, 16, 33, 0.8)";
           dctx.fillRect(sx - 24, sy - 4, 48, 6);
-          dctx.fillStyle = "#ff3366";
+          dctx.fillStyle = "#ff4d6d";
           dctx.fillRect(sx - 23, sy - 3, 46 * pct, 4);
           dctx.restore();
         }
@@ -1538,7 +1619,7 @@
 
             const isNear = dist < shrine.radius;
             const badgeBg = shrine.awakened
-              ? (shrine.reactionType === "fracture" ? "rgba(255, 51, 102, 0.85)" : "rgba(0, 240, 255, 0.85)")
+              ? (shrine.reactionType === "forked" ? "rgba(255, 77, 109, 0.85)" : "rgba(76, 201, 240, 0.85)")
               : "rgba(30, 41, 59, 0.8)";
 
             const title = shrine.awakened
@@ -1637,7 +1718,7 @@
       });
     }
 
-    function damageEnemy(enemy, dmg, hitColor = 0xff3366) {
+    function damageEnemy(enemy, dmg, hitColor = 0xff4d6d) {
       if (enemy.respawnTimer > 0) return;
       enemy.hp = Math.max(0, enemy.hp - dmg);
       enemy.mesh.material.emissive.setHex(hitColor);
@@ -1650,13 +1731,27 @@
       }, 140);
 
       if (enemy.hp <= 0) {
-        spawnParticleBurst(enemy.mesh.position, 24, "shrapnel");
-        spawnLoot(enemy.mesh.position, Math.random() > 0.5 ? "fracture" : "focused");
+        spawnParticleBurst(enemy.mesh.position, 24, "spark");
+        spawnLoot(enemy.mesh.position, Math.random() > 0.5 ? "forked" : "pulse");
         spawnAmbientManaMote(enemy.mesh.position);
         spawnAmbientManaMote(enemy.mesh.position);
         enemy.mesh.visible = false;
         enemy.respawnTimer = 6.0;
       }
+    }
+
+    function findNearestChainEnemy(originPos, excludeEnemy, maxRange = 16.0) {
+      let nearest = null;
+      let minDist = maxRange;
+      for (const e of enemies) {
+        if (e === excludeEnemy || e.respawnTimer > 0) continue;
+        const d = originPos.distanceTo(e.mesh.position);
+        if (d < minDist) {
+          minDist = d;
+          nearest = e;
+        }
+      }
+      return nearest;
     }
 
     // Main Animation Loop
@@ -1698,7 +1793,7 @@
       let speedMult = 1.0;
       if (manaBuff) {
         manaBuff.timeLeft -= dt;
-        if (manaBuff.type === "focused") speedMult = 1.15;
+        if (manaBuff.type === "pulse") speedMult = 1.12;
         if (manaBuff.timeLeft <= 0) {
           manaBuff = null;
           buffIndicator.style.display = "none";
@@ -1746,7 +1841,6 @@
         fsh.core.position.y = 1.65 + Math.sin(fsh.pulseTime) * 0.16;
 
         if (fsh.state === "bloomed") {
-          // Smoothly bloom glowing moss
           if (fsh.mossScale < 1.0) {
             fsh.mossScale = Math.min(1.0, fsh.mossScale + dt * 2.2);
             fsh.mossGroup.scale.setScalar(fsh.mossScale);
@@ -1758,7 +1852,6 @@
         } else if (fsh.state === "overloaded") {
           fsh.overloadTimer -= dt;
           if (fsh.overloadTimer <= 0) {
-            // Settle back to dormant so player can try a Reverent cast
             fsh.state = "dormant";
             fsh.core.material.color.setHex(0x486058);
             fsh.core.material.emissive.setHex(0x1d352d);
@@ -1770,7 +1863,7 @@
         }
       });
 
-      // Update Friendly Sprite Guides (orbit player & gesture toward nearby dormant shrines or items)
+      // Update Friendly Sprite Guides
       spriteGuides.forEach((sg, idx) => {
         sg.phase += dt * 4.5;
         sg.orbitAngle += dt * 0.9;
@@ -1817,7 +1910,7 @@
         }
       });
 
-      // Update Kinetic Wind Shockwaves
+      // Update Shockwaves
       for (let w = shockwaves.length - 1; w >= 0; w--) {
         const sw = shockwaves[w];
         sw.life -= dt;
@@ -1832,12 +1925,42 @@
         }
       }
 
-      // Update Void Sentinels
+      // Update Lingering Particle Rings (Resonant Pulse)
+      for (let lr = lingeringRings.length - 1; lr >= 0; lr--) {
+        const ring = lingeringRings[lr];
+        ring.life -= dt;
+        ring.scale += ring.growRate * dt;
+        ring.mesh.scale.setScalar(ring.scale);
+        ring.mesh.material.opacity = Math.max(0, (ring.life / ring.maxLife) * 0.72);
+        if (ring.life <= 0) {
+          scene.remove(ring.mesh);
+          ring.mesh.geometry.dispose();
+          ring.mesh.material.dispose();
+          lingeringRings.splice(lr, 1);
+        }
+      }
+
+      // Update Crackling Angular Lightning Trails (Forked Bolt)
+      for (let ct = cracklingTrails.length - 1; ct >= 0; ct--) {
+        const trail = cracklingTrails[ct];
+        trail.life -= dt;
+        trail.line.material.opacity = Math.max(0, trail.life / trail.maxLife);
+        if (trail.life <= 0) {
+          scene.remove(trail.line);
+          trail.line.geometry.dispose();
+          trail.line.material.dispose();
+          cracklingTrails.splice(ct, 1);
+        }
+      }
+
+      // Update Void Sentinels (including Resonant Pulse knockback physics)
       enemies.forEach(enemy => {
         if (enemy.respawnTimer > 0) {
           enemy.respawnTimer -= dt;
           if (enemy.respawnTimer <= 0) {
             enemy.hp = enemy.maxHp;
+            enemy.knockbackOffset.set(0, 0, 0);
+            enemy.knockbackVel.set(0, 0, 0);
             enemy.mesh.position.copy(enemy.basePos);
             enemy.mesh.visible = true;
             spawnParticleBurst(enemy.mesh.position, 14, "aether");
@@ -1845,13 +1968,27 @@
           return;
         }
         enemy.floatTime += dt * 1.8;
-        enemy.mesh.position.y = enemy.basePos.y + Math.sin(enemy.floatTime) * 0.35;
+
+        // Integrate and damp knockback offset, gently returning toward anchor
+        if (enemy.knockbackVel.lengthSq() > 0.0001) {
+          enemy.knockbackOffset.addScaledVector(enemy.knockbackVel, dt);
+          enemy.knockbackVel.multiplyScalar(Math.pow(0.035, dt));
+        }
+        if (enemy.knockbackOffset.lengthSq() > 0.0001) {
+          enemy.knockbackOffset.multiplyScalar(Math.pow(0.28, dt));
+        }
+
+        enemy.mesh.position.set(
+          enemy.basePos.x + enemy.knockbackOffset.x,
+          enemy.basePos.y + Math.sin(enemy.floatTime) * 0.35 + enemy.knockbackOffset.y,
+          enemy.basePos.z + enemy.knockbackOffset.z
+        );
         enemy.mesh.rotation.y += 0.02;
         enemy.mesh.rotation.x += 0.01;
         if (enemy.hitCooldown > 0) enemy.hitCooldown -= dt;
       });
 
-      // Update Ambient Mana Motes (including scatter physics)
+      // Update Ambient Mana Motes
       if (ambientMana.length < 24 && Math.random() < 0.02) {
         spawnAmbientManaMote();
       }
@@ -1879,72 +2016,47 @@
           absorbedManaCount++;
           currentMana = Math.min(maxMana, currentMana + 20);
           updateHudStats();
-          spawnParticleBurst(mote.mesh.position, 6, "focused");
+          spawnParticleBurst(mote.mesh.position, 6, "pulse");
           scene.remove(mote.mesh);
           mote.mesh.material.dispose();
           ambientMana.splice(m, 1);
         }
       }
 
-      // Update Casted Spells (Crystalline Fracture Shards vs Vortex Flow Torrent)
+      // Update Casted Spells (Forked Bolt vs Resonant Pulse)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
-        const isFracture = sp.spellBehavior === "fracture";
-
-        if (isFracture) {
-          sp.mesh.rotation.x += 0.25;
-          sp.mesh.rotation.y += 0.32;
-          if (Math.random() < 0.75) {
-            const sparkGeo = new THREE.TetrahedronGeometry(0.12);
-            const sparkMat = new THREE.MeshBasicMaterial({
-              color: Math.random() > 0.4 ? 0xff3366 : 0xffea00,
-              transparent: true,
-              opacity: 0.95
-            });
-            const sMesh = new THREE.Mesh(sparkGeo, sparkMat);
-            sMesh.position.copy(sp.mesh.position);
-            scene.add(sMesh);
-            particles.push({
-              mesh: sMesh,
-              vel: new THREE.Vector3((Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1),
-              decay: 0.06,
-              type: "fracture"
-            });
-          }
-        } else {
-          sp.mesh.rotation.z += 0.4;
-          // Vortex Flow leaves lingering elemental trails
-          if (Math.random() < 0.7) {
-            const ringGeo = new THREE.RingGeometry(0.12, 0.25, 12);
-            const ringMat = new THREE.MeshBasicMaterial({
-              color: 0x00f0ff,
-              side: THREE.DoubleSide,
-              transparent: true,
-              opacity: 0.88
-            });
-            const rMesh = new THREE.Mesh(ringGeo, ringMat);
-            rMesh.position.copy(sp.mesh.position);
-            rMesh.quaternion.copy(camera.quaternion);
-            scene.add(rMesh);
-            particles.push({
-              mesh: rMesh,
-              vel: new THREE.Vector3(0, 0, 0),
-              decay: 0.038,
-              type: "focused"
-            });
-          }
-        }
+        const isForked = sp.spellBehavior === "forked";
+        const prevPos = sp.mesh.position.clone();
 
         sp.mesh.position.addScaledVector(sp.vel, dt * 60);
         sp.life -= dt * 60;
+
+        if (isForked) {
+          sp.mesh.rotation.z += 0.55;
+          // Crackling angular trail visuals behind Forked Bolt
+          if (sp.lastTrailPos.distanceTo(sp.mesh.position) >= 0.75) {
+            spawnCracklingArc(sp.lastTrailPos, sp.mesh.position, Math.random() > 0.45 ? 0xffbe0b : 0xff4d6d, 4, 0.28, 0.22);
+            sp.lastTrailPos.copy(sp.mesh.position);
+          }
+        } else {
+          sp.mesh.rotation.z += 0.14;
+          sp.ringTimer += dt;
+          // Lingering particle rings emitted along Resonant Pulse path
+          if (sp.ringTimer >= 0.085) {
+            sp.ringTimer = 0;
+            spawnLingeringRing(sp.mesh.position, sp.mesh.quaternion, 0.42, 2.5, 0x4cc9f0, 0.72);
+          }
+        }
 
         let impactOccurred = false;
         let hitNormal = new THREE.Vector3(0, 1, 0);
         let hitEnemy = null;
 
+        // Check Void Sentinels
         for (const enemy of enemies) {
-          if (enemy.respawnTimer > 0 || sp.piercedObjects.has(enemy)) continue;
-          if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.45) {
+          if (enemy.respawnTimer > 0) continue;
+          if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + sp.hitRadius) {
             hitEnemy = enemy;
             hitNormal = sp.mesh.position.clone().sub(enemy.mesh.position).normalize();
             break;
@@ -1952,31 +2064,46 @@
         }
 
         if (hitEnemy) {
-          if (!isFracture && sp.pierceRemaining > 0) {
-            sp.piercedObjects.add(hitEnemy);
-            sp.pierceRemaining--;
-            damageEnemy(hitEnemy, 46, 0x00f0ff);
-            spawnParticleBurst(sp.mesh.position, 14, "focused");
-            showBuffNotification(`🌀 Vortex Flow Pierced Target! (${sp.pierceRemaining} pierces remaining)`, "#72efdd", 1.2);
-          } else {
-            damageEnemy(hitEnemy, isFracture ? 38 : 55, isFracture ? 0xff3366 : 0x00f0ff);
-            impactOccurred = true;
+          if (isForked) {
+            const hasForkedBuff = manaBuff && manaBuff.type === "forked";
+            const boltDmg = hasForkedBuff ? 58 : 45;
+            damageEnemy(hitEnemy, boltDmg, 0xffbe0b);
+            spawnParticleBurst(sp.mesh.position, 14, "forked");
+
+            // Brief chain/ricochet to 1 nearby target on hit
+            const chainRange = hasForkedBuff ? 20.0 : 15.0;
+            const chainTarget = findNearestChainEnemy(hitEnemy.mesh.position, hitEnemy, chainRange);
+            if (chainTarget) {
+              spawnCracklingArc(hitEnemy.mesh.position, chainTarget.mesh.position, 0xffbe0b, 7, 0.55, 0.34);
+              damageEnemy(chainTarget, hasForkedBuff ? 40 : 30, 0xff4d6d);
+              spawnParticleBurst(chainTarget.mesh.position, 16, "spark");
+              spawnCastFeedbackLabel("⚡ Forked Chain!", chainTarget.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), "#ffbe0b");
+            }
           }
+          impactOccurred = true;
         }
 
+        // Check world pillars/trees
         if (!impactOccurred) {
           for (const p of worldPillars) {
-            if (sp.piercedObjects.has(p)) continue;
             const dx = sp.mesh.position.x - p.pos.x;
             const dz = sp.mesh.position.z - p.pos.z;
             const horizDist = Math.hypot(dx, dz);
-            if (horizDist < p.radius + 0.35 && sp.mesh.position.y > 0 && sp.mesh.position.y < p.height + 0.5) {
+            if (horizDist < p.radius + sp.hitRadius && sp.mesh.position.y > 0 && sp.mesh.position.y < p.height + 0.5) {
               hitNormal.set(dx, 0, dz).normalize();
-              if (!isFracture && sp.pierceRemaining > 0) {
-                sp.piercedObjects.add(p);
-                sp.pierceRemaining--;
-                spawnParticleBurst(sp.mesh.position, 16, "focused");
-                showBuffNotification(`🌀 Vortex Flow Pierced Obstacle!`, "#00f0ff", 1.2);
+              if (isForked && sp.ricochetsRemaining > 0) {
+                sp.ricochetsRemaining--;
+                sp.mesh.position.copy(prevPos);
+                // Ricochet toward 1 nearby enemy if in range, otherwise reflect off surface normal
+                const nearbyTarget = findNearestChainEnemy(sp.mesh.position, null, 15.0);
+                if (nearbyTarget) {
+                  const aimDir = nearbyTarget.mesh.position.clone().sub(sp.mesh.position).normalize();
+                  sp.vel.copy(aimDir.multiplyScalar(sp.speed));
+                } else {
+                  sp.vel.reflect(hitNormal);
+                }
+                sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
+                spawnParticleBurst(sp.mesh.position, 10, "spark");
               } else {
                 impactOccurred = true;
               }
@@ -1985,6 +2112,7 @@
           }
         }
 
+        // Check Runic Shrines
         if (!impactOccurred) {
           for (const sh of activeShrines) {
             const corePos = sh.pos.clone().add(new THREE.Vector3(0, 2.4, 0));
@@ -1997,18 +2125,32 @@
           }
         }
 
+        // Check ground impact
         if (!impactOccurred && sp.mesh.position.y <= 0.25) {
           sp.mesh.position.y = 0.25;
           hitNormal.set(0, 1, 0);
-          impactOccurred = true;
+          if (isForked && sp.ricochetsRemaining > 0) {
+            sp.ricochetsRemaining--;
+            const nearbyTarget = findNearestChainEnemy(sp.mesh.position, null, 15.0);
+            if (nearbyTarget) {
+              const aimDir = nearbyTarget.mesh.position.clone().sub(sp.mesh.position).normalize();
+              sp.vel.copy(aimDir.multiplyScalar(sp.speed));
+            } else {
+              sp.vel.reflect(hitNormal);
+            }
+            sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
+            spawnParticleBurst(sp.mesh.position, 10, "spark");
+          } else {
+            impactOccurred = true;
+          }
         }
 
         if (impactOccurred || sp.life <= 0) {
-          if (isFracture) {
-            const shrapnelCount = 7 + Math.min(6, sp.traits.sharpCornerCount * 2);
-            spawnFractureShrapnel(sp.mesh.position, shrapnelCount, hitNormal);
+          if (isForked) {
+            spawnParticleBurst(sp.mesh.position, 16, "forked");
           } else {
-            spawnParticleBurst(sp.mesh.position, 22, "focused");
+            const hasPulseBuff = manaBuff && manaBuff.type === "pulse";
+            triggerResonantPulseWave(sp.mesh.position, sp.vel.clone().normalize(), hasPulseBuff);
           }
 
           scene.remove(sp.mesh);
@@ -2017,65 +2159,6 @@
             if (child.material) child.material.dispose();
           });
           spells.splice(i, 1);
-        }
-      }
-
-      // Update Tracking Shrapnel Sparks
-      for (let s = trackingShrapnel.length - 1; s >= 0; s--) {
-        const sh = trackingShrapnel[s];
-        sh.life -= dt;
-
-        let nearest = null;
-        let minDist = 26.0;
-        for (const enemy of enemies) {
-          if (enemy.respawnTimer > 0) continue;
-          const d = sh.mesh.position.distanceTo(enemy.mesh.position);
-          if (d < minDist) {
-            minDist = d;
-            nearest = enemy;
-          }
-        }
-
-        if (nearest) {
-          const targetVec = nearest.mesh.position.clone().add(new THREE.Vector3(0, 0.2, 0)).sub(sh.mesh.position);
-          const dist = targetVec.length();
-
-          if (dist < nearest.radius + 0.35) {
-            damageEnemy(nearest, sh.damage, 0xff3366);
-            spawnParticleBurst(sh.mesh.position, 8, "shrapnel");
-            sh.life = 0;
-          } else {
-            targetVec.normalize();
-            sh.vel.lerp(targetVec.multiplyScalar(sh.speed), 0.16);
-          }
-        } else {
-          sh.vel.y -= 0.012;
-        }
-
-        sh.mesh.position.addScaledVector(sh.vel, dt * 60);
-        sh.mesh.rotation.x += 0.35;
-        sh.mesh.rotation.y += 0.25;
-
-        if (Math.random() < 0.4) {
-          const trailGeo = new THREE.TetrahedronGeometry(0.08);
-          const trailMat = new THREE.MeshBasicMaterial({ color: 0xffea00, transparent: true, opacity: 0.8 });
-          const tMesh = new THREE.Mesh(trailGeo, trailMat);
-          tMesh.position.copy(sh.mesh.position);
-          scene.add(tMesh);
-          particles.push({
-            mesh: tMesh,
-            vel: new THREE.Vector3(0, 0, 0),
-            decay: 0.08,
-            type: "fracture"
-          });
-        }
-
-        if (sh.life <= 0 || sh.mesh.position.y < 0.15) {
-          spawnParticleBurst(sh.mesh.position, 6, "shrapnel");
-          scene.remove(sh.mesh);
-          sh.mesh.geometry.dispose();
-          sh.mesh.material.dispose();
-          trackingShrapnel.splice(s, 1);
         }
       }
 
@@ -2095,7 +2178,7 @@
         }
       }
 
-      // Update & Collect Loots (including scatter physics from kinetic wind)
+      // Update & Collect Loots
       for (let i = loots.length - 1; i >= 0; i--) {
         const lt = loots[i];
         lt.time += dt * 3;
