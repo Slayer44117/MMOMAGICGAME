@@ -937,18 +937,19 @@
       }
     });
 
-    // Stroke Trait Analysis Engine:
-    // 1) Corner Sharpness (sharp corners < 100° -> Unstable Fracture vs Focused Penetration)
+    // Stroke Trait Analysis Engine (Enhanced with Cycle Improvement: Stroke Sharpness Mutation):
+    // 1) Corner Sharpness (sharp corners >65° turns / <115° angle -> Crystalline Fracture / Split Shards vs Vortex Flow / Smooth Arcs)
     // 2) Bounding Size & Average Drawing Speed (Large+Slow -> Reverent vs Small+Rapid -> Aggressive)
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
           sharpCornerCount: 0,
+          sharpnessRatio: 0,
           isSharp: false,
           spellBehavior: "focused",
-          badgeTitle: "🎯 Focused Penetration Bolt",
-          subDetail: "(Smooth Arc • 0/3 Corners • High Penetration)",
-          traitLabel: "Focused Bolt",
+          badgeTitle: "🌀 Vortex Flow Bolt",
+          subDetail: "(Smooth Arc • Continuous Pierce & Trails)",
+          traitLabel: "Vortex Flow Bolt",
           color: "#00f0ff",
           sharpCorners: [],
           boundingSize: 0,
@@ -979,8 +980,6 @@
       const avgSpeed = pathLength / durationSec;
 
       // Classify Size + Speed cast style for Forest Shrines
-      // Reverent: Large (>= 210px diag) and Slow (<= 520 px/s)
-      // Aggressive: Small (<= 190px diag) and Rapid (>= 650 px/s)
       let castStyle = "balanced";
       let forestBadgeTitle = "🌿 Forest Cast: Neutral";
       let forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s • Draw Large+Slow or Small+Fast)`;
@@ -1015,12 +1014,13 @@
       }
 
       const sharpCorners = [];
-      let minCornerAngle = 180;
+      let totalTurns = 0;
+      let sharpTurns = 0;
 
       for (let i = 1; i < simplified.length - 1; i++) {
         const u = {
-          x: simplified[i - 1].x - simplified[i].x,
-          y: simplified[i - 1].y - simplified[i].y
+          x: simplified[i].x - simplified[i - 1].x,
+          y: simplified[i].y - simplified[i - 1].y
         };
         const v = {
           x: simplified[i + 1].x - simplified[i].x,
@@ -1031,32 +1031,36 @@
 
         if (magU > 1e-4 && magV > 1e-4) {
           const dot = Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / (magU * magV)));
-          const cornerAngleDeg = (Math.acos(dot) * 180) / Math.PI;
-          if (cornerAngleDeg < minCornerAngle) minCornerAngle = cornerAngleDeg;
-
-          if (cornerAngleDeg < 100) {
+          const angleRad = Math.acos(dot);
+          const turnAngleDeg = (angleRad * 180) / Math.PI; // Turn angle (0° = straight, 180° = hairpin)
+          
+          totalTurns++;
+          // Sharp Corners Rule: >65° turns (corresponding to interior angle <115°)
+          if (turnAngleDeg >= 65) {
+            sharpTurns++;
             sharpCorners.push({
               x: simplified[i].x,
               y: simplified[i].y,
-              angle: cornerAngleDeg
+              angle: turnAngleDeg
             });
           }
         }
       }
 
-      const sharpCornerCount = sharpCorners.length;
-      const isSharp = sharpCornerCount >= 3;
+      const sharpnessRatio = totalTurns > 0 ? (sharpTurns / totalTurns) : 0;
+      // High Sharpness threshold for Crystalline Fracture / Split Shards mutation
+      const isSharp = sharpTurns >= 2 || sharpnessRatio >= 0.4;
       const spellBehavior = isSharp ? "fracture" : "focused";
-      const traitLabel = isSharp ? "Unstable Fracture Bolt" : "Focused Penetration Bolt";
+      const traitLabel = isSharp ? "Crystalline Fracture Shards" : "Vortex Flow Torrent";
       const color = isSharp ? "#ff3366" : "#00f0ff";
-      const badgeTitle = isSharp ? "💥 Unstable Fracture Bolt" : "🎯 Focused Penetration Bolt";
+      const badgeTitle = isSharp ? "💥 Crystalline Fracture (Split Shards)" : "🌀 Vortex Flow (Piercing Torrent)";
       const subDetail = isSharp
-        ? `(${sharpCornerCount} Sharp Angles <100° • Tracking Shrapnel Burst)`
-        : `(${sharpCornerCount}/3 Sharp • High Penetration & Range)`;
+        ? `(${sharpTurns} Sharp Turns >65° • Burst Shards on Impact)`
+        : `(Smooth Arcs • Continuous Pierce & Elemental Trails)`;
 
       return {
-        sharpCornerCount,
-        minCornerAngle,
+        sharpCornerCount: sharpTurns,
+        sharpnessRatio,
         isSharp,
         spellBehavior,
         traitLabel,
@@ -1076,7 +1080,7 @@
 
     function processDrawnGesture(stroke) {
       if (stroke.length < 3) {
-        updateReticleHud("🎯 Focused Bolt", "(Draw Stroke to Cast)", "#00f0ff", 1200);
+        updateReticleHud("🌀 Vortex Flow", "(Draw Stroke to Cast)", "#00f0ff", 1200);
         return;
       }
       const traits = parseStrokeTraits(stroke);
@@ -1233,8 +1237,8 @@
       const isFracture = traits.spellBehavior === "fracture";
       const reaction = isFracture ? "fracture" : "focused";
       const buffName = isFracture
-        ? "Fracture Resonance (+Instability & Shrapnel Tracking)"
-        : "Focused Penetration Resonance (+Piercing Power & Range)";
+        ? "Crystalline Fracture Resonance (+Split Shards Overdrive)"
+        : "Vortex Flow Resonance (+Continuous Pierce & Trails)";
       const glowHex = isFracture ? 0xff3366 : 0x00f0ff;
       const emissiveHex = isFracture ? 0xd00000 : 0x007f5f;
 
@@ -1258,7 +1262,7 @@
       updateHudStats();
     }
 
-    // Cast spell with behavior differentiated by Corner Sharpness (draws from mana pool smoothly)
+    // Cast spell with behavior mutated by Stroke Sharpness (Crystalline Fracture vs Vortex Flow)
     function castFreeSpell(traits) {
       const manaCost = 10;
       const hasFullMana = currentMana >= manaCost;
@@ -1275,6 +1279,7 @@
       let mesh;
 
       if (isFracture) {
+        // Mechanic 2: Crystalline Fracture (Sharp Corners / High Sharpness)
         const group = new THREE.Group();
         const coreGeo = new THREE.OctahedronGeometry(0.32, 0);
         const coreMat = new THREE.MeshStandardMaterial({
@@ -1313,8 +1318,9 @@
           maxLife: 95,
           traits
         });
-        showBuffNotification(`💥 Unstable Fracture Bolt cast! Fractures into tracking shrapnel upon impact.`, "#ff3366", 2.2);
+        showBuffNotification(`💥 Crystalline Fracture cast! Bursts into high-speed splinter shards upon impact.`, "#ff3366", 2.2);
       } else {
+        // Mechanic 3: Vortex Flow (Smooth Arcs / Low Sharpness)
         const group = new THREE.Group();
         const spearGeo = new THREE.ConeGeometry(0.18, 1.4, 6);
         spearGeo.rotateX(Math.PI / 2);
@@ -1347,13 +1353,13 @@
           vel: velocity,
           speed,
           spellBehavior: "focused",
-          pierceRemaining: 4,
+          pierceRemaining: 4, // Vortex Flow continuous pierce count
           piercedObjects: new Set(),
           life: 180,
           maxLife: 180,
           traits
         });
-        showBuffNotification(`🎯 Focused Penetration Bolt cast! High velocity & piercing range.`, "#00f0ff", 2.2);
+        showBuffNotification(`🌀 Vortex Flow cast! Continuous pierce with lingering elemental trails.`, "#00f0ff", 2.2);
       }
     }
 
@@ -1388,7 +1394,7 @@
     function drawOverlay() {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
-      // 1. Render sparks emitted at sharp vertices
+      // 1. Render sparks emitted at sharp corners
       for (let s = hudCanvasSparks.length - 1; s >= 0; s--) {
         const spark = hudCanvasSparks[s];
         spark.x += spark.vx;
@@ -1433,7 +1439,7 @@
         });
         dctx.stroke();
 
-        // Tag detected sharp corners (< 100°) on canvas
+        // Tag detected sharp corners (>65° turns) on canvas
         traits.sharpCorners.forEach((sc) => {
           dctx.save();
           dctx.translate(sc.x, sc.y);
@@ -1451,7 +1457,7 @@
 
           dctx.font = "bold 11px 'Segoe UI', sans-serif";
           dctx.fillStyle = "#ffea00";
-          dctx.fillText(`∠${Math.round(sc.angle)}°`, sc.x + 11, sc.y + 4);
+          dctx.fillText(`⚡ Turn ${Math.round(sc.angle)}°`, sc.x + 11, sc.y + 4);
         });
 
         const lastPt = currentStroke[currentStroke.length - 1];
@@ -1480,8 +1486,8 @@
           dctx.shadowColor = fl.color;
 
           let tagText = fl.text;
-          if (fl.text === "Unstable Fracture Bolt") tagText = "💥 FRACTURING SHRAPNEL BOLT";
-          else if (fl.text === "Focused Penetration Bolt") tagText = "🎯 FOCUSED PENETRATION BOLT";
+          if (fl.text === "Crystalline Fracture Shards") tagText = "💥 CRYSTALLINE FRACTURE (SPLIT SHARDS)";
+          else if (fl.text === "Vortex Flow Torrent") tagText = "🌀 VORTEX FLOW (PIERCING TORRENT)";
 
           const width = dctx.measureText(tagText).width;
           dctx.fillStyle = "rgba(10, 16, 32, 0.88)";
@@ -1769,7 +1775,6 @@
         sg.phase += dt * 4.5;
         sg.orbitAngle += dt * 0.9;
 
-        // Look for nearest unbloomed forest shrine or collectible to guide slightly toward
         let interestPos = null;
         let minInterestDist = 34;
         for (const fsh of forestShrines) {
@@ -1881,7 +1886,7 @@
         }
       }
 
-      // Update Casted Spells (Focused Bolts vs Unstable Fracture Bolts)
+      // Update Casted Spells (Crystalline Fracture Shards vs Vortex Flow Torrent)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
         const isFracture = sp.spellBehavior === "fracture";
@@ -1908,13 +1913,14 @@
           }
         } else {
           sp.mesh.rotation.z += 0.4;
-          if (Math.random() < 0.6) {
-            const ringGeo = new THREE.RingGeometry(0.1, 0.22, 12);
+          // Vortex Flow leaves lingering elemental trails
+          if (Math.random() < 0.7) {
+            const ringGeo = new THREE.RingGeometry(0.12, 0.25, 12);
             const ringMat = new THREE.MeshBasicMaterial({
               color: 0x00f0ff,
               side: THREE.DoubleSide,
               transparent: true,
-              opacity: 0.85
+              opacity: 0.88
             });
             const rMesh = new THREE.Mesh(ringGeo, ringMat);
             rMesh.position.copy(sp.mesh.position);
@@ -1923,7 +1929,7 @@
             particles.push({
               mesh: rMesh,
               vel: new THREE.Vector3(0, 0, 0),
-              decay: 0.045,
+              decay: 0.038,
               type: "focused"
             });
           }
@@ -1951,7 +1957,7 @@
             sp.pierceRemaining--;
             damageEnemy(hitEnemy, 46, 0x00f0ff);
             spawnParticleBurst(sp.mesh.position, 14, "focused");
-            showBuffNotification(`🎯 Penetrated Target! (${sp.pierceRemaining} pierces remaining)`, "#72efdd", 1.2);
+            showBuffNotification(`🌀 Vortex Flow Pierced Target! (${sp.pierceRemaining} pierces remaining)`, "#72efdd", 1.2);
           } else {
             damageEnemy(hitEnemy, isFracture ? 38 : 55, isFracture ? 0xff3366 : 0x00f0ff);
             impactOccurred = true;
@@ -1970,7 +1976,7 @@
                 sp.piercedObjects.add(p);
                 sp.pierceRemaining--;
                 spawnParticleBurst(sp.mesh.position, 16, "focused");
-                showBuffNotification(`🎯 Focused Bolt Pierced Obstacle!`, "#00f0ff", 1.2);
+                showBuffNotification(`🌀 Vortex Flow Pierced Obstacle!`, "#00f0ff", 1.2);
               } else {
                 impactOccurred = true;
               }
@@ -1999,7 +2005,7 @@
 
         if (impactOccurred || sp.life <= 0) {
           if (isFracture) {
-            const shrapnelCount = 7 + Math.min(5, sp.traits.sharpCornerCount);
+            const shrapnelCount = 7 + Math.min(6, sp.traits.sharpCornerCount * 2);
             spawnFractureShrapnel(sp.mesh.position, shrapnelCount, hitNormal);
           } else {
             spawnParticleBurst(sp.mesh.position, 22, "focused");
