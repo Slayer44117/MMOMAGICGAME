@@ -254,8 +254,8 @@
 
     // Runic Shrines Setup
     const shrineDefinitions = [
-      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Jagged Rune (>45° Corners): Forked Bolt Overdrive" },
-      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Flowing Stroke (Smooth Curve): Resonant Pulse Core" },
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Jagged Rune (>75° Sharp Vertices): Ricochet & Splinters" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Flowing Stroke (Smooth Curve): Wide AoE Blasts" },
       { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Nexus Shrine: Fast-Travel [T] & Mana Surge" }
     ];
 
@@ -759,6 +759,10 @@
           color = Math.random() > 0.38 ? 0xff4d6d : 0xffbe0b;
           scale = 0.13 + Math.random() * 0.14;
           speed = 0.24 + Math.random() * 0.26;
+        } else if (type === "splinter") {
+          color = Math.random() > 0.4 ? 0xffbe0b : 0xffffff;
+          scale = 0.08 + Math.random() * 0.09;
+          speed = 0.30 + Math.random() * 0.35;
         } else if (type === "pulse") {
           color = Math.random() > 0.3 ? 0x4cc9f0 : 0x80ffdb;
           scale = 0.15 + Math.random() * 0.14;
@@ -778,7 +782,7 @@
         }
 
         const mesh = new THREE.Mesh(
-          (type === "forked" || type === "spark")
+          (type === "forked" || type === "spark" || type === "splinter")
             ? new THREE.TetrahedronGeometry(scale)
             : new THREE.DodecahedronGeometry(scale),
           new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
@@ -955,24 +959,21 @@
       }
     });
 
-    // Stroke-Angle & Curvature Analyzer:
-    // 1) Sample consecutive stroke segments (~14px spacing to reject micro-jitter)
-    // 2) Count vertices where turning angle exceeds ~45° (`cornerCount`)
-    // 3) Compute normalized sharpness ratio (`cornerCount / totalLength`)
-    //    High Sharpness -> "Jagged" -> Forked Bolt (fast, narrow hitbox, crackling trail, chain/ricochet)
-    //    Low Sharpness  -> "Flowing" -> Resonant Pulse (slower, wider AoE wave, lingering rings, knockback)
-    // 4) Also tracks bounding size & drawing speed for Forest Shrines (Reverent vs Aggressive)
+    // Stroke Vertex Sharpness Analyzer (Ricochet & Splinter Modifier):
+    // 1) Sample consecutive vectors along drawn strokes.
+    // 2) Detect sharp turning angles (>75°) to tag acute angle vertices.
+    // 3) Pass sharpCornerCount to govern bounce/pierce limits and splinter spawns on collision.
+    // 4) Smooth strokes without sharp corners yield wider AoE blasts.
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
-          cornerCount: 0,
+          sharpCornerCount: 0,
           totalLength: 0,
-          sharpnessRatio: 0,
           isSharp: false,
           spellBehavior: "pulse",
-          traitTag: "Flowing",
+          traitTag: "〰️ Flowing",
           badgeTitle: "〰️ Flowing • Resonant Pulse",
-          subDetail: "Resonant Pulse (Wide AoE Wave)",
+          subDetail: "Resonant Pulse (Wider AoE Blast)",
           traitLabel: "Flowing — Resonant Pulse",
           color: "#4cc9f0",
           sharpCorners: [],
@@ -1005,7 +1006,7 @@
       // Classify Size + Speed cast style for Forest Shrines
       let castStyle = "balanced";
       let forestBadgeTitle = "🌿 Forest Cast: Neutral";
-      let forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s • Large+Slow or Small+Fast)`;
+      let forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s)`;
       let forestColor = "#a8dadc";
 
       if (boundingSize >= 210 && avgSpeed <= 520 && totalLength >= 180) {
@@ -1020,7 +1021,7 @@
         forestColor = "#ff9e00";
       }
 
-      // Sample consecutive stroke segments (~14px apart) to measure clean turning angles
+      // Sample consecutive vectors (~14px apart) to measure turning angles
       const sampled = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const prev = sampled[sampled.length - 1];
@@ -1037,7 +1038,7 @@
       }
 
       const sharpCorners = [];
-      let cornerCount = 0;
+      let sharpCornerCount = 0;
 
       for (let i = 1; i < sampled.length - 1; i++) {
         const u = {
@@ -1056,9 +1057,9 @@
           const angleRad = Math.acos(dot);
           const turnAngleDeg = (angleRad * 180) / Math.PI;
 
-          // Vertex counts as a sharp corner when turning angle exceeds ~45°
-          if (turnAngleDeg > 45) {
-            cornerCount++;
+          // Rule: Sharp turning angles (>75°) along drawn strokes
+          if (turnAngleDeg > 75) {
+            sharpCornerCount++;
             sharpCorners.push({
               x: sampled[i].x,
               y: sampled[i].y,
@@ -1068,27 +1069,21 @@
         }
       }
 
-      // Normalized sharpness ratio: corners / totalLength (corners per pixel)
-      const sharpnessRatio = totalLength > 1 ? (cornerCount / totalLength) : 0;
-      const sharpnessPer100 = sharpnessRatio * 100;
-
-      // High Sharpness threshold: requires sharp corners AND meaningful corner density along the path
-      const isSharp = (cornerCount >= 2 && sharpnessRatio >= 0.004) || (cornerCount >= 1 && sharpnessRatio >= 0.011);
+      // If at least 1 sharp vertex (>75°) is detected -> Forked Bolt with Ricochet & Splinters
+      const isSharp = sharpCornerCount > 0;
 
       const spellBehavior = isSharp ? "forked" : "pulse";
       const traitTag = isSharp ? "⚡ Jagged" : "〰️ Flowing";
       const color = isSharp ? "#ff4d6d" : "#4cc9f0";
       const badgeTitle = isSharp ? "⚡ Jagged • Forked Bolt" : "〰️ Flowing • Resonant Pulse";
       const subDetail = isSharp
-        ? `Forked Bolt (${cornerCount} corners • ${sharpnessPer100.toFixed(1)}/100px)`
-        : `Resonant Pulse (${cornerCount} corners • Smooth AoE Wave)`;
+        ? `Forked Bolt (${sharpCornerCount} sharp vertex/vertices • Ricochet & Splinters)`
+        : `Resonant Pulse (${sharpCornerCount} sharp corners • Wider AoE Blast)`;
       const traitLabel = isSharp ? "Jagged — Forked Bolt" : "Flowing — Resonant Pulse";
 
       return {
-        cornerCount,
+        sharpCornerCount,
         totalLength,
-        sharpnessRatio,
-        sharpnessPer100,
         isSharp,
         spellBehavior,
         traitTag,
@@ -1142,7 +1137,6 @@
         return;
       }
 
-      // Subtle trait tag near the reticle on cast ("Jagged" vs "Flowing")
       updateReticleHud(traits.traitTag, traits.subDetail, traits.color, 2100);
 
       if (nearestRunicShrine) {
@@ -1257,8 +1251,8 @@
       const isForked = traits.spellBehavior === "forked";
       const reaction = isForked ? "forked" : "pulse";
       const buffName = isForked
-        ? "Jagged Storm Resonance (+Bolt Speed & Chain Power)"
-        : "Flowing Pulse Resonance (+Wave Radius & Knockback)";
+        ? "Jagged Storm Resonance (+Bolt Speed & Ricochet Power)"
+        : "Flowing Pulse Resonance (+Wide AoE Blast Radius)";
       const glowHex = isForked ? 0xff4d6d : 0x4cc9f0;
       const emissiveHex = isForked ? 0xd90429 : 0x0077b6;
 
@@ -1282,9 +1276,9 @@
       updateHudStats();
     }
 
-    // Cast spell dynamically shaped by Stroke Corner Sharpness:
-    // - High Sharpness ("Jagged") -> Forked Bolt (fast, narrow hitbox, crackling angular trail, chain/ricochet to 1 nearby target)
-    // - Low Sharpness ("Flowing") -> Resonant Pulse (slower, wide AoE wave, lingering particle rings, knockback)
+    // Cast spell governed by `sharpCornerCount`:
+    // - Sharp corners detected (>75° vertices): Forked Bolt with +1 Pierce & ricochet capability off world obstacles, fragmenting into mini-splinters on impact.
+    // - Smooth strokes without sharp corners: Wider area-of-effect blasts.
     function castFreeSpell(traits) {
       const manaCost = 10;
       const hasFullMana = currentMana >= manaCost;
@@ -1296,9 +1290,10 @@
 
       const castOrigin = camera.position.clone().addScaledVector(forward, 1.35);
       const isForked = traits.spellBehavior === "forked";
+      const sharpCount = traits.sharpCornerCount;
 
       if (isForked) {
-        // FORKED BOLT: faster velocity, narrower hitbox, crackling angular trail, chain/ricochet to 1 nearby target on hit
+        // FORKED BOLT: Governed by sharpCornerCount (+1 Pierce & Ricochet capability)
         const group = new THREE.Group();
         const spearGeo = new THREE.ConeGeometry(0.11, 1.05, 4);
         spearGeo.rotateX(Math.PI / 2);
@@ -1313,7 +1308,6 @@
         const spearMesh = new THREE.Mesh(spearGeo, boltMat);
         group.add(spearMesh);
 
-        // Angular forked prongs
         for (let f = 0; f < 2; f++) {
           const prongGeo = new THREE.TetrahedronGeometry(0.12);
           const prong = new THREE.Mesh(prongGeo, boltMat);
@@ -1328,21 +1322,24 @@
         const speed = manaBuff && manaBuff.type === "forked" ? 3.25 : 2.8;
         const velocity = forward.clone().multiplyScalar(speed);
 
+        // Pass sharpCornerCount to govern bounce/pierce limits and splinter spawns on collision
         spells.push({
           mesh: group,
           vel: velocity,
           speed,
-          hitRadius: 0.28, // Narrower hitbox
+          hitRadius: 0.28,
           spellBehavior: "forked",
-          ricochetsRemaining: 1, // Brief chain/ricochet to 1 nearby target on hit
+          sharpCornerCount: sharpCount,
+          bouncesRemaining: sharpCount, // Ricochet limit governed by sharp vertex count
+          piercesRemaining: 1 + Math.floor(sharpCount / 2), // +1 Pierce granted by sharp corners
           lastTrailPos: castOrigin.clone(),
-          life: 85,
-          maxLife: 85,
+          life: 95,
+          maxLife: 95,
           traits
         });
-        showBuffNotification(`⚡ Jagged — Forked Bolt! High velocity, narrow strike, chains to 1 nearby target.`, "#ff4d6d", 2.0);
+        showBuffNotification(`⚡ Jagged — Forked Bolt! (${sharpCount} sharp corners: ${sharpCount} ricochet(s) & splinter fragmentation)`, "#ff4d6d", 2.2);
       } else {
-        // RESONANT PULSE: slower, wider AoE wave, lingering particle rings, knockback
+        // RESONANT PULSE: Smooth stroke without sharp corners yielding wider area-of-effect blasts
         const group = new THREE.Group();
         const coreMat = new THREE.MeshStandardMaterial({
           color: 0x4cc9f0,
@@ -1372,30 +1369,29 @@
         group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
         scene.add(group);
 
-        const speed = 1.18; // Slower projectile velocity
+        const speed = 1.18;
         const velocity = forward.clone().multiplyScalar(speed);
 
         spells.push({
           mesh: group,
           vel: velocity,
           speed,
-          hitRadius: 1.15, // Wider wave hitbox
+          hitRadius: 1.35, // Wider area-of-effect blast hitbox for smooth strokes
           spellBehavior: "pulse",
           ringTimer: 0,
           life: 145,
           maxLife: 145,
           traits
         });
-        showBuffNotification(`〰️ Flowing — Resonant Pulse! Wide AoE wave with lingering rings & knockback.`, "#4cc9f0", 2.0);
+        showBuffNotification(`〰️ Flowing — Resonant Pulse! Smooth stroke yielding wider area-of-effect blast.`, "#4cc9f0", 2.2);
       }
     }
 
     function triggerResonantPulseWave(originPos, forwardDir, hasBuff) {
-      const aoeRadius = hasBuff ? 7.0 : 5.4;
-      const damage = hasBuff ? 52 : 42;
-      const knockbackForce = hasBuff ? 21 : 16;
+      const aoeRadius = hasBuff ? 8.2 : 6.8; // Wider AoE blast radius for smooth strokes
+      const damage = hasBuff ? 55 : 45;
+      const knockbackForce = hasBuff ? 22 : 18;
 
-      // Expanding AoE shockwave rings
       for (let r = 0; r < 3; r++) {
         const ringGeo = new THREE.RingGeometry(0.45, 0.85, 32);
         const ringMat = new THREE.MeshBasicMaterial({
@@ -1413,18 +1409,16 @@
         shockwaves.push({
           mesh,
           scale: 1,
-          growSpeed: 10 + r * 4,
-          life: 0.55 + r * 0.18,
-          maxLife: 0.55 + r * 0.18
+          growSpeed: 12 + r * 4,
+          life: 0.6 + r * 0.18,
+          maxLife: 0.6 + r * 0.18
         });
       }
 
-      // Lingering particle rings
-      spawnLingeringRing(originPos, null, 0.7, aoeRadius * 0.85, 0x4cc9f0, 1.05);
-      spawnLingeringRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), camera.quaternion, 0.55, aoeRadius * 0.65, 0x80ffdb, 0.9);
-      spawnParticleBurst(originPos, 26, "pulse");
+      spawnLingeringRing(originPos, null, 0.7, aoeRadius * 0.85, 0x4cc9f0, 1.15);
+      spawnLingeringRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), camera.quaternion, 0.55, aoeRadius * 0.65, 0x80ffdb, 1.0);
+      spawnParticleBurst(originPos, 32, "pulse");
 
-      // Wide AoE damage & knockback on all enemies in wave radius
       let hitCount = 0;
       for (const enemy of enemies) {
         if (enemy.respawnTimer > 0) continue;
@@ -1444,7 +1438,7 @@
       }
 
       if (hitCount > 0) {
-        spawnCastFeedbackLabel(`〰️ Resonant Wave (${hitCount} hit!)`, originPos.clone().add(new THREE.Vector3(0, 1.0, 0)), "#4cc9f0");
+        spawnCastFeedbackLabel(`〰️ Wide AoE Blast (${hitCount} hit!)`, originPos.clone().add(new THREE.Vector3(0, 1.0, 0)), "#4cc9f0");
       }
     }
 
@@ -1475,7 +1469,7 @@
       resizeDrawCanvas();
     });
 
-    // 2D Canvas Overlay: Stroke drawing, sharp angle & size/speed tags, sparks, and world shrine HUD
+    // 2D Canvas Overlay: Stroke drawing, sharp angle vertices, sparks, and world shrine HUD
     function drawOverlay() {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
@@ -1524,7 +1518,7 @@
         });
         dctx.stroke();
 
-        // Highlight detected sharp corners (>45° turns) on canvas
+        // Highlight detected sharp angle vertices (>75°) on canvas with glowing spark pings
         traits.sharpCorners.forEach((sc) => {
           dctx.save();
           dctx.translate(sc.x, sc.y);
@@ -1532,17 +1526,19 @@
           dctx.strokeStyle = "#ffbe0b";
           dctx.lineWidth = 2;
           dctx.fillStyle = "rgba(255, 77, 109, 0.9)";
-          dctx.shadowBlur = 10;
+          dctx.shadowBlur = 12;
           dctx.shadowColor = "#ff4d6d";
           dctx.beginPath();
-          dctx.rect(-5, -5, 10, 10);
+          dctx.rect(-6, -6, 12, 12);
           dctx.fill();
           dctx.stroke();
           dctx.restore();
 
-          dctx.font = "bold 10.5px 'Segoe UI', sans-serif";
+          dctx.font = "bold 11px 'Segoe UI', sans-serif";
           dctx.fillStyle = "#ffbe0b";
-          dctx.fillText(`⚡ ${Math.round(sc.angle)}°`, sc.x + 10, sc.y + 4);
+          dctx.shadowBlur = 6;
+          dctx.shadowColor = "#000000";
+          dctx.fillText(`⚡ ${Math.round(sc.angle)}°`, sc.x + 12, sc.y + 4);
         });
 
         const lastPt = currentStroke[currentStroke.length - 1];
@@ -1953,7 +1949,7 @@
         }
       }
 
-      // Update Void Sentinels (including Resonant Pulse knockback physics)
+      // Update Void Sentinels
       enemies.forEach(enemy => {
         if (enemy.respawnTimer > 0) {
           enemy.respawnTimer -= dt;
@@ -1969,7 +1965,6 @@
         }
         enemy.floatTime += dt * 1.8;
 
-        // Integrate and damp knockback offset, gently returning toward anchor
         if (enemy.knockbackVel.lengthSq() > 0.0001) {
           enemy.knockbackOffset.addScaledVector(enemy.knockbackVel, dt);
           enemy.knockbackVel.multiplyScalar(Math.pow(0.035, dt));
@@ -2023,7 +2018,7 @@
         }
       }
 
-      // Update Casted Spells (Forked Bolt vs Resonant Pulse)
+      // Update Casted Spells (Forked Bolt with Ricochet/Splinters vs Resonant Pulse)
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
         const isForked = sp.spellBehavior === "forked";
@@ -2034,7 +2029,6 @@
 
         if (isForked) {
           sp.mesh.rotation.z += 0.55;
-          // Crackling angular trail visuals behind Forked Bolt
           if (sp.lastTrailPos.distanceTo(sp.mesh.position) >= 0.75) {
             spawnCracklingArc(sp.lastTrailPos, sp.mesh.position, Math.random() > 0.45 ? 0xffbe0b : 0xff4d6d, 4, 0.28, 0.22);
             sp.lastTrailPos.copy(sp.mesh.position);
@@ -2042,7 +2036,6 @@
         } else {
           sp.mesh.rotation.z += 0.14;
           sp.ringTimer += dt;
-          // Lingering particle rings emitted along Resonant Pulse path
           if (sp.ringTimer >= 0.085) {
             sp.ringTimer = 0;
             spawnLingeringRing(sp.mesh.position, sp.mesh.quaternion, 0.42, 2.5, 0x4cc9f0, 0.72);
@@ -2070,20 +2063,22 @@
             damageEnemy(hitEnemy, boltDmg, 0xffbe0b);
             spawnParticleBurst(sp.mesh.position, 14, "forked");
 
-            // Brief chain/ricochet to 1 nearby target on hit
-            const chainRange = hasForkedBuff ? 20.0 : 15.0;
-            const chainTarget = findNearestChainEnemy(hitEnemy.mesh.position, hitEnemy, chainRange);
-            if (chainTarget) {
-              spawnCracklingArc(hitEnemy.mesh.position, chainTarget.mesh.position, 0xffbe0b, 7, 0.55, 0.34);
-              damageEnemy(chainTarget, hasForkedBuff ? 40 : 30, 0xff4d6d);
-              spawnParticleBurst(chainTarget.mesh.position, 16, "spark");
-              spawnCastFeedbackLabel("⚡ Forked Chain!", chainTarget.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), "#ffbe0b");
+            // Pierce check: if pierces remaining, continue through enemy; otherwise fragment into mini-splinters
+            if (sp.piercesRemaining > 0) {
+              sp.piercesRemaining--;
+              spawnCastFeedbackLabel("⚡ Piercing Strike!", hitEnemy.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), "#ffbe0b");
+            } else {
+              // Fragment into mini-splinters on impact
+              spawnParticleBurst(sp.mesh.position, 12 + sp.sharpCornerCount * 4, "splinter");
+              spawnCastFeedbackLabel("💥 Splinter Impact!", sp.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), "#ff4d6d");
+              impactOccurred = true;
             }
+          } else {
+            impactOccurred = true;
           }
-          impactOccurred = true;
         }
 
-        // Check world pillars/trees
+        // Check world pillars / obstacles for Ricochet
         if (!impactOccurred) {
           for (const p of worldPillars) {
             const dx = sp.mesh.position.x - p.pos.x;
@@ -2091,11 +2086,12 @@
             const horizDist = Math.hypot(dx, dz);
             if (horizDist < p.radius + sp.hitRadius && sp.mesh.position.y > 0 && sp.mesh.position.y < p.height + 0.5) {
               hitNormal.set(dx, 0, dz).normalize();
-              if (isForked && sp.ricochetsRemaining > 0) {
-                sp.ricochetsRemaining--;
+              if (isForked && sp.bouncesRemaining > 0) {
+                sp.bouncesRemaining--;
                 sp.mesh.position.copy(prevPos);
-                // Ricochet toward 1 nearby enemy if in range, otherwise reflect off surface normal
-                const nearbyTarget = findNearestChainEnemy(sp.mesh.position, null, 15.0);
+
+                // Ricochet off obstacle or home into nearby enemy target
+                const nearbyTarget = findNearestChainEnemy(sp.mesh.position, null, 16.0);
                 if (nearbyTarget) {
                   const aimDir = nearbyTarget.mesh.position.clone().sub(sp.mesh.position).normalize();
                   sp.vel.copy(aimDir.multiplyScalar(sp.speed));
@@ -2103,8 +2099,14 @@
                   sp.vel.reflect(hitNormal);
                 }
                 sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
-                spawnParticleBurst(sp.mesh.position, 10, "spark");
+
+                // Fragment into mini-splinters on obstacle ricochet impact
+                spawnParticleBurst(sp.mesh.position, 10 + sp.sharpCornerCount * 3, "splinter");
+                spawnCastFeedbackLabel("⚡ Ricochet Bounce!", sp.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), "#ffbe0b");
               } else {
+                if (isForked) {
+                  spawnParticleBurst(sp.mesh.position, 14, "splinter");
+                }
                 impactOccurred = true;
               }
               break;
@@ -2129,9 +2131,9 @@
         if (!impactOccurred && sp.mesh.position.y <= 0.25) {
           sp.mesh.position.y = 0.25;
           hitNormal.set(0, 1, 0);
-          if (isForked && sp.ricochetsRemaining > 0) {
-            sp.ricochetsRemaining--;
-            const nearbyTarget = findNearestChainEnemy(sp.mesh.position, null, 15.0);
+          if (isForked && sp.bouncesRemaining > 0) {
+            sp.bouncesRemaining--;
+            const nearbyTarget = findNearestChainEnemy(sp.mesh.position, null, 16.0);
             if (nearbyTarget) {
               const aimDir = nearbyTarget.mesh.position.clone().sub(sp.mesh.position).normalize();
               sp.vel.copy(aimDir.multiplyScalar(sp.speed));
@@ -2139,15 +2141,17 @@
               sp.vel.reflect(hitNormal);
             }
             sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
-            spawnParticleBurst(sp.mesh.position, 10, "spark");
+            spawnParticleBurst(sp.mesh.position, 10, "splinter");
+            spawnCastFeedbackLabel("⚡ Ground Ricochet!", sp.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), "#ffbe0b");
           } else {
+            if (isForked) spawnParticleBurst(sp.mesh.position, 14, "splinter");
             impactOccurred = true;
           }
         }
 
         if (impactOccurred || sp.life <= 0) {
           if (isForked) {
-            spawnParticleBurst(sp.mesh.position, 16, "forked");
+            spawnParticleBurst(sp.mesh.position, 18, "forked");
           } else {
             const hasPulseBuff = manaBuff && manaBuff.type === "pulse";
             triggerResonantPulseWave(sp.mesh.position, sp.vel.clone().normalize(), hasPulseBuff);
