@@ -127,7 +127,7 @@
     <span>WASD: Move</span>
     <span>Right-Drag / Q-E: Look</span>
     <span>Left-Drag: Draw Rune</span>
-    <span class="hud-tag sharpness" id="sharpnessHud">Strokes: Ricochet Bolt (≥3) / Flowing Pulse (&lt;1)</span>
+    <span class="hud-tag sharpness" id="sharpnessHud">Strokes: Sharp (&ge;3: +Pierce) / Smooth (0-1: +Homing)</span>
     <span class="hud-tag" id="shrineStatusHud">Runic Shrines: 0/3</span>
     <span class="hud-tag forest" id="forestShrineHud">Forest Shrines: 0/3</span>
     <span class="hud-tag shrine-mutation" id="mutationHud">Mutation Shrines: 2</span>
@@ -164,13 +164,12 @@
       return audioCtx;
     }
 
-    // Glass-crackling / sharp rebound SFX for sharp strokes & ricochet bolt
+    // Glass-crackling / sharp rebound SFX for sharp strokes & Piercing Bolts
     function playGlassCrackleSFX(intensity = 1.0) {
       const ctx = getAudioContext();
       if (!ctx) return;
       const t = ctx.currentTime;
 
-      // Burst of high-frequency crystalline pings
       const frequencies = [2400, 3200, 4100, 1950, 4800];
       frequencies.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
@@ -189,7 +188,6 @@
         osc.stop(t + idx * 0.015 + 0.09);
       });
 
-      // Bandpass noise fracture crunch
       const bufferSize = ctx.sampleRate * 0.07;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -212,7 +210,6 @@
       noise.start(t);
     }
 
-    // Secondary shrapnel fragmentation sound
     function playShrapnelShatterSFX() {
       const ctx = getAudioContext();
       if (!ctx) return;
@@ -232,12 +229,10 @@
       });
     }
 
-    // Low harmonic hum SFX for smooth strokes & flowing pulse
     function playHarmonicHumSFX(duration = 0.8) {
       const ctx = getAudioContext();
       if (!ctx) return;
       const t = ctx.currentTime;
-      // Warm resonant harmonic chord: 110Hz (A2), 220Hz (A3), 330Hz (E4), 440Hz (A4)
       const harmonics = [110, 220, 330, 440];
       harmonics.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
@@ -259,7 +254,6 @@
       });
     }
 
-    // Concussive shockwave boom upon flowing pulse expiration
     function playConcussivePulseSFX() {
       const ctx = getAudioContext();
       if (!ctx) return;
@@ -403,8 +397,8 @@
 
     // Runic Shrines Setup
     const shrineDefinitions = [
-      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Sharp Strokes (sharpCornerCount ≥ 3): Ricochet Bolt" },
-      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Strokes (sharpCornerCount === 0): Flowing Pulse" },
+      { id: 1, name: "Shrine of Pyros", pos: new THREE.Vector3(-14, 0, -8), traitHint: "Sharp Strokes (sharpCornerCount ≥ 3): Piercing Bolt" },
+      { id: 2, name: "Shrine of Sylva", pos: new THREE.Vector3(14, 0, -8), traitHint: "Smooth Strokes (sharpCornerCount 0–1): Homing Orb" },
       { id: 3, name: "Shrine of Aether", pos: new THREE.Vector3(0, 0, -26), traitHint: "Nexus Shrine: Fast-Travel [T] & Mana Surge" }
     ];
 
@@ -489,18 +483,18 @@
       } else if (type === "fluid") {
         geo = new THREE.IcosahedronGeometry(0.35);
         color = 0x4cc9f0;
-        name = "Flowing Prism Relic";
+        name = "Homing Orb Prism";
       } else if (type === "shard") {
         geo = new THREE.OctahedronGeometry(0.38);
         color = 0xffbe0b;
-        name = "Ricochet Bolt Relic";
+        name = "Piercing Bolt Relic";
       } else {
-        const isRicochet = type === "ricochet";
-        geo = isRicochet
+        const isPierce = type === "pierce";
+        geo = isPierce
           ? new THREE.OctahedronGeometry(0.4)
           : new THREE.IcosahedronGeometry(0.35);
-        color = isRicochet ? 0xffbe0b : 0x4cc9f0;
-        name = isRicochet ? "Ricochet Bolt Spark" : "Flowing Pulse Prism";
+        color = isPierce ? 0xffbe0b : 0x4cc9f0;
+        name = isPierce ? "Piercing Bolt Spark" : "Homing Orb Prism";
       }
 
       const mat = new THREE.MeshStandardMaterial({
@@ -658,8 +652,8 @@
         ring,
         shrineLight,
         radius: 8.0,
-        mutationType: idx === 0 ? "shard" : "fluid",
-        hint: idx === 0 ? "Sharp Strokes (≥3 Corners) -> Ricochet Bolt!" : "Smooth Strokes (0 Corners) -> Flowing Pulse!",
+        mutationType: idx === 0 ? "pierce" : "fluid",
+        hint: idx === 0 ? "Sharp Strokes (≥3 Corners) -> Piercing Bolt!" : "Smooth Strokes (0–1 Corners) -> Homing Orb!",
         pulseTime: Math.random() * Math.PI * 2
       });
     });
@@ -901,7 +895,7 @@
       spawnParticleBurst(originPos.clone().add(new THREE.Vector3(0, 1.2, 0)), 38, "wind");
     }
 
-    // Crackling Angular Spark / Lightning Trail in 3D (Ricochet Bolt)
+    // Crisp angular spark / lightning trail in 3D (Piercing Bolt)
     function spawnCracklingArc(startPos, endPos, colorHex = 0xffbe0b, segments = 5, jitter = 0.35, duration = 0.22) {
       const points = [startPos.clone()];
       const dir = endPos.clone().sub(startPos);
@@ -937,7 +931,7 @@
       });
     }
 
-    // Fluid Ribbon Trail Ring in 3D (Flowing Pulse)
+    // Fluid Ribbon Trail Ring in 3D (Homing Orb)
     function spawnFluidRibbonRing(pos, forwardDir, radius = 0.55, colorHex = 0x4cc9f0, duration = 0.65) {
       const ringGeo = new THREE.RingGeometry(radius * 0.75, radius, 24);
       const ringMat = new THREE.MeshBasicMaterial({
@@ -991,7 +985,6 @@
       });
     }
 
-    // 3D feedback labels
     function spawnCastFeedbackLabel(text, worldPos, color) {
       floatingLabels.push({
         text,
@@ -1002,14 +995,13 @@
       });
     }
 
-    // Particle factory
     function spawnParticleBurst(origin, count, type) {
       for (let i = 0; i < count; i++) {
         let color = 0x4cc9f0;
         let scale = 0.2;
         let speed = 0.14;
 
-        if (type === "ricochet" || type === "spark") {
+        if (type === "pierce" || type === "spark") {
           color = Math.random() > 0.38 ? 0xff4d6d : 0xffbe0b;
           scale = 0.13 + Math.random() * 0.14;
           speed = 0.24 + Math.random() * 0.26;
@@ -1017,7 +1009,7 @@
           color = Math.random() > 0.4 ? 0xffbe0b : 0xffe66d;
           scale = 0.09 + Math.random() * 0.11;
           speed = 0.32 + Math.random() * 0.38;
-        } else if (type === "pulse" || type === "fluid" || type === "orb") {
+        } else if (type === "orb" || type === "fluid") {
           color = Math.random() > 0.3 ? 0x4cc9f0 : 0x80ffdb;
           scale = 0.15 + Math.random() * 0.14;
           speed = 0.10 + Math.random() * 0.13;
@@ -1036,7 +1028,7 @@
         }
 
         const mesh = new THREE.Mesh(
-          (type === "ricochet" || type === "spark" || type === "splinter" || type === "shard")
+          (type === "pierce" || type === "spark" || type === "splinter" || type === "shard")
             ? new THREE.TetrahedronGeometry(scale)
             : new THREE.DodecahedronGeometry(scale),
           new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
@@ -1065,7 +1057,6 @@
       }
     }
 
-    // Player State & Controls
     let manaBuff = null;
     const keys = {};
     let yaw = 0;
@@ -1114,7 +1105,7 @@
     }
 
     function applyManaBuff(type, name, durationSec) {
-      const color = type === "shard" || type === "ricochet" ? "#ffbe0b" : "#4cc9f0";
+      const color = type === "pierce" ? "#ffbe0b" : "#4cc9f0";
       manaBuff = {
         type,
         name,
@@ -1125,7 +1116,6 @@
       showBuffNotification(`✨ Mana Buff: ${name} (${durationSec}s)`, color, durationSec);
     }
 
-    // 2D Canvas Sparks at detected sharp corners
     const hudCanvasSparks = [];
     function emitHudSparksAt(x, y, count = 12, color = "#ffbe0b") {
       for (let i = 0; i < count; i++) {
@@ -1234,11 +1224,11 @@
       }
     });
 
-    // --- Cycle Improvement: Corner Sharpness Modifies Spell Behavior ---
-    // Measures `sharpCornerCount` by counting turning angles greater than 55° between resampled stroke segments (using a minimum step length to filter hand jitter).
-    // - Sharp / Angular Strokes (sharpCornerCount >= 3): Transform the cast into a jagged Ricochet Bolt that bounces off world boundaries, shrines, and enemies up to Math.min(4, sharpCornerCount) times, emitting crisp spark bursts on each rebound.
-    // - Smooth Strokes (sharpCornerCount === 0): Transform the cast into a Flowing Pulse with a wider aura, gentler drift, and brief lingering trail particles.
-    // - Feedback: Tints live stroke preview sharper/brighter when corners cross the threshold, and displays small corner-spark ticks at detected vertices upon release.
+    // --- Cycle Improvement: Corner Sharpness Modifies Spell Trajectory ---
+    // - Detection: Measure direction changes between sampled stroke points; count vertices with turns sharper than 60° (normalized by stroke length).
+    // - Sharp Strokes (3+ sharp corners): Cast jagged Piercing Bolts—higher velocity, pierces up to 2 targets, ricochets once off world obstacles, and emits crisp angular spark particles.
+    // - Smooth Strokes (0–1 sharp corners): Cast fluid Homing Orbs—slower velocity, curves gently toward nearby enemies or interactive objects, and bursts into a wider AoE ripple on impact.
+    // - UI Feedback: Briefly display active trait tag near cast point.
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
@@ -1246,10 +1236,10 @@
           totalCurvature: 0,
           totalLength: 0,
           sharpnessClass: "smooth",
-          spellBehavior: "pulse",
-          badgeTitle: "🌊 Flowing Pulse",
-          subDetail: "0 Corners • Wide Aura, Gentle Drift & Lingering Trail",
-          traitLabel: "Smooth — Flowing Pulse",
+          spellBehavior: "homing",
+          badgeTitle: "🔵 Smooth: +Homing",
+          subDetail: "0 Corners • Homing Orb (Gentle curve, wider AoE ripple)",
+          traitLabel: "Smooth — Homing Orb",
           color: "#4cc9f0",
           sharpCorners: [],
           boundingSize: 0,
@@ -1259,12 +1249,11 @@
           forestSubDetail: "(Large & Slow = Reverent • Small & Fast = Aggressive)",
           forestColor: "#a8dadc",
           mutationBadgeTitle: "✨ Shrine Mutation Ready",
-          mutationSubDetail: "(0 Corners = Flowing Pulse • ≥3 Corners = Ricochet Bolt)",
+          mutationSubDetail: "(0–1 Corners = Homing Orb • ≥3 Corners = Piercing Bolt)",
           mutationColor: "#ffd166"
         };
       }
 
-      // Compute bounding box, total stroke length, and average speed (px/sec)
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       let totalLength = 0;
       for (let i = 0; i < pts.length; i++) {
@@ -1281,7 +1270,6 @@
       const durationSec = Math.max(0.05, (pts[pts.length - 1].t - pts[0].t) / 1000);
       const avgSpeed = totalLength / durationSec;
 
-      // Classify Size + Speed cast style for Forest Shrines
       let castStyle = "balanced";
       let forestBadgeTitle = "🌿 Forest Cast: Neutral";
       let forestSubDetail = `(Size: ${Math.round(boundingSize)}px • Speed: ${Math.round(avgSpeed)}px/s)`;
@@ -1299,7 +1287,6 @@
         forestColor = "#ff9e00";
       }
 
-      // Sample consecutive vectors (~14px apart) with minimum step length to filter hand jitter
       const sampled = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const prev = sampled[sampled.length - 1];
@@ -1337,8 +1324,8 @@
           const turnAngleDeg = (angleRad * 180) / Math.PI;
           totalCurvature += turnAngleDeg;
 
-          // Corner Sharpness Threshold: turning angle greater than 55°
-          if (turnAngleDeg >= 55) {
+          // Corner Sharpness Threshold: turning angle greater than 60°
+          if (turnAngleDeg >= 60) {
             sharpCornerCount++;
             sharpCorners.push({
               x: sampled[i].x,
@@ -1349,41 +1336,36 @@
         }
       }
 
-      // Classification based on sharpCornerCount:
-      // - Sharp / Angular Strokes (sharpCornerCount >= 3): Ricochet Bolt
-      // - Smooth Strokes (sharpCornerCount === 0): Flowing Pulse
       let sharpnessClass = "smooth";
-      let spellBehavior = "pulse";
+      let spellBehavior = "homing";
       let color = "#4cc9f0";
-      let badgeTitle = "🌊 Flowing Pulse";
-      let subDetail = `0 Corners • Wide Aura, Gentle Drift & Lingering Trail`;
-      let traitLabel = "Smooth — Flowing Pulse";
+      let badgeTitle = "🔵 Smooth: +Homing";
+      let subDetail = `${sharpCornerCount} Corner(s) • Homing Orb (Gentle curve, wider AoE ripple)`;
+      let traitLabel = "Smooth — Homing Orb";
 
       if (sharpCornerCount >= 3) {
         sharpnessClass = "sharp";
-        spellBehavior = "ricochet";
+        spellBehavior = "piercing";
         color = "#ffbe0b";
-        badgeTitle = "⚡ Ricochet Bolt";
-        subDetail = `≥3 Corners (${sharpCornerCount}) • Bounces up to ${Math.min(4, sharpCornerCount)} times with spark bursts`;
-        traitLabel = "Sharp — Ricochet Bolt";
-      } else if (sharpCornerCount > 0 && sharpCornerCount < 3) {
-        // Intermediate / Transitional state
+        badgeTitle = "⚡ Sharp: +Pierce";
+        subDetail = `${sharpCornerCount} Corners • Piercing Bolt (High velocity, pierces 2 targets, 1 ricochet)`;
+        traitLabel = "Sharp — Piercing Bolt";
+      } else if (sharpCornerCount === 2) {
         sharpnessClass = "transitional";
-        spellBehavior = "pulse";
+        spellBehavior = "homing";
         color = "#72efdd";
         badgeTitle = "〰️ Harmonic Weave";
-        subDetail = `${sharpCornerCount} Corner(s) • Balanced Spell Behavior`;
-        traitLabel = "Harmonic — Balanced Weave";
+        subDetail = `2 Corners • Balanced Homing Orb`;
+        traitLabel = "Harmonic — Balanced Orb";
       }
 
-      // Mutation Shrine Preview Badges
       let mutationBadgeTitle = "✨ Shrine Mutation Ready";
-      let mutationSubDetail = sharpCornerCount === 0
-        ? "🌊 0 Corners: Flowing Pulse (Wide Aura, Gentle Drift & Trails)"
+      let mutationSubDetail = sharpCornerCount <= 1
+        ? `🔵 0–1 Corners: Homing Orb (Gentle curve, wider AoE ripple)`
         : (sharpCornerCount >= 3
-          ? `⚡ ≥3 Corners: Ricochet Bolt (${Math.min(4, sharpCornerCount)} Bounces & Spark Bursts)`
-          : `⚡ ${sharpCornerCount} Corner(s) (Need 0 for Flowing Pulse or ≥3 for Ricochet Bolt)`);
-      let mutationColor = sharpCornerCount === 0 ? "#4cc9f0" : (sharpCornerCount >= 3 ? "#ffbe0b" : "#a8dadc");
+          ? `⚡ ≥3 Corners: Piercing Bolt (High velocity, pierces 2 targets, 1 ricochet)`
+          : `〰️ 2 Corners: Balanced Homing Orb`);
+      let mutationColor = sharpCornerCount <= 1 ? "#4cc9f0" : (sharpCornerCount >= 3 ? "#ffbe0b" : "#72efdd");
 
       return {
         sharpCornerCount,
@@ -1410,7 +1392,7 @@
 
     function processDrawnGesture(stroke) {
       if (stroke.length < 3) {
-        updateReticleHud("🌊 Flowing Pulse", "Draw Stroke to Cast", "#4cc9f0", 1200);
+        updateReticleHud("🔵 Smooth: +Homing", "Draw Stroke to Cast", "#4cc9f0", 1200);
         return;
       }
       const traits = parseStrokeTraits(stroke);
@@ -1445,7 +1427,6 @@
         }
       }
 
-      // Priority: Forest Shrines -> Mutation Shrines -> Runic Shrines -> Free Cast
       if (nearestForestShrine && nearestForestShrine.state === "dormant" && minForestDist <= minMutationDist && minForestDist <= minRunicDist) {
         updateReticleHud(traits.forestBadgeTitle, traits.forestSubDetail, traits.forestColor, 2600);
         const reacted = reactForestShrineToSpell(nearestForestShrine, traits);
@@ -1574,40 +1555,38 @@
       const corners = traits.sharpCornerCount;
       const shrineOrigin = shrine.pos.clone().add(new THREE.Vector3(0, 2.2, 0));
 
-      if (corners === 0) {
-        // Smooth Strokes (sharpCornerCount === 0): Flowing Pulse
+      if (corners <= 1) {
         shrine.core.material.color.setHex(0x4cc9f0);
         shrine.core.material.emissive.setHex(0x0077b6);
         shrine.core.material.emissiveIntensity = 3.5;
         shrine.shrineLight.color.setHex(0x4cc9f0);
         shrine.shrineLight.intensity = 3.5;
 
-        spawnParticleBurst(shrineOrigin, 45, "fluid");
+        spawnParticleBurst(shrineOrigin, 45, "orb");
         spawnLoot(shrine.pos, "fluid");
-        castMutatedSpell("pulse", traits);
+        castMutatedSpell("homing", traits);
         playHarmonicHumSFX(1.0);
-        spawnCastFeedbackLabel("🌊 Flowing Pulse Infused! (Wide Aura, Gentle Drift & Trails)", shrineOrigin, "#4cc9f0");
-        showBuffNotification(`🌊 ${shrine.name} infused your smooth stroke with Flowing Pulse! Wide aura, gentle drift, and lingering trail.`, "#4cc9f0", 3.8);
+        spawnCastFeedbackLabel("🔵 Homing Orb Infused! (+Homing, Wide AoE Ripple)", shrineOrigin, "#4cc9f0");
+        showBuffNotification(`🔵 ${shrine.name} infused your smooth stroke with Homing Orb! Gentle curve toward enemies & wider AoE ripple on impact.`, "#4cc9f0", 3.8);
       } else if (corners >= 3) {
-        // Sharp Strokes (sharpCornerCount >= 3): Ricochet Bolt
         shrine.core.material.color.setHex(0xffbe0b);
         shrine.core.material.emissive.setHex(0xff9e00);
         shrine.core.material.emissiveIntensity = 3.8;
         shrine.shrineLight.color.setHex(0xffbe0b);
         shrine.shrineLight.intensity = 3.8;
 
-        spawnParticleBurst(shrineOrigin, 45, "ricochet");
-        spawnLoot(shrine.pos, "ricochet");
-        castMutatedSpell("ricochet", traits);
+        spawnParticleBurst(shrineOrigin, 45, "pierce");
+        spawnLoot(shrine.pos, "pierce");
+        castMutatedSpell("piercing", traits);
         playGlassCrackleSFX(1.3);
-        spawnCastFeedbackLabel("⚡ Ricochet Bolt Crystallized! (Bounces & Spark Bursts)", shrineOrigin, "#ffbe0b");
-        showBuffNotification(`⚡ ${shrine.name} crystallized your sharp stroke into a Ricochet Bolt! Bounces off world boundaries, shrines, and enemies.`, "#ffbe0b", 3.8);
+        spawnCastFeedbackLabel("⚡ Piercing Bolt Crystallized! (+Pierce & Ricochet)", shrineOrigin, "#ffbe0b");
+        showBuffNotification(`⚡ ${shrine.name} crystallized your sharp stroke into a Piercing Bolt! Higher velocity, pierces up to 2 targets & ricochets once.`, "#ffbe0b", 3.8);
       } else {
         shrine.core.material.emissiveIntensity = 2.2;
-        spawnParticleBurst(shrineOrigin, 25, "pulse");
+        spawnParticleBurst(shrineOrigin, 25, "orb");
         castFreeSpell(traits);
-        spawnCastFeedbackLabel(`⚡ Balanced Weave (${corners} corners)`, shrineOrigin, "#ffd166");
-        showBuffNotification(`✨ ${shrine.name} resonates! Draw 0 corners for Flowing Pulse or ≥3 corners for Ricochet Bolt.`, "#ffd166", 3.2);
+        spawnCastFeedbackLabel(`〰️ Harmonic Weave (${corners} corners)`, shrineOrigin, "#ffd166");
+        showBuffNotification(`✨ ${shrine.name} resonates! Draw 0–1 corners for Homing Orb or ≥3 corners for Piercing Bolt.`, "#ffd166", 3.2);
       }
       updateHudStats();
     }
@@ -1617,14 +1596,14 @@
       shrine.waypointUnlocked = true;
 
       const isSharp = traits.sharpnessClass === "sharp";
-      const reaction = isSharp ? "ricochet" : "pulse";
+      const reaction = isSharp ? "pierce" : "orb";
       const buffName = isSharp
-        ? "Ricochet Bolt Resonance (Boundary & Enemy Bounces)"
-        : "Flowing Pulse Resonance (Wide Aura & Lingering Trail)";
+        ? "Piercing Bolt Resonance (+Pierce, Higher Velocity & Obstacle Ricochet)"
+        : "Homing Orb Resonance (+Homing, Gentle Curve & Wide AoE Ripple)";
       const glowHex = isSharp ? 0xffbe0b : 0x4cc9f0;
       const emissiveHex = isSharp ? 0xff9e00 : 0x0077b6;
 
-      shrine.reactionType = isSharp ? "ricochet" : "pulse";
+      shrine.reactionType = isSharp ? "pierce" : "orb";
       shrine.core.material.color.setHex(glowHex);
       shrine.core.material.emissive.setHex(emissiveHex);
       shrine.core.material.emissiveIntensity = 2.2;
@@ -1640,7 +1619,7 @@
       spawnLoot(shrine.pos, reaction);
       spawnLoot(shrine.pos, reaction);
       for (let m = 0; m < 5; m++) spawnAmbientManaMote(shrine.pos);
-      applyManaBuff(isSharp ? "ricochet" : "pulse", buffName, 20);
+      applyManaBuff(isSharp ? "pierce" : "orb", buffName, 20);
 
       if (isSharp) playGlassCrackleSFX(1.1);
       else playHarmonicHumSFX(0.9);
@@ -1648,7 +1627,6 @@
       updateHudStats();
     }
 
-    // Cast Mutated Spells from World Shrines
     function castMutatedSpell(spellType, traits) {
       const manaCost = 10;
       currentMana = Math.max(0, currentMana - manaCost);
@@ -1658,16 +1636,16 @@
       camera.getWorldDirection(forward);
       const castOrigin = camera.position.clone().addScaledVector(forward, 1.35);
 
-      if (spellType === "pulse") {
-        castFlowingPulse(castOrigin, forward, traits, true);
-      } else if (spellType === "ricochet") {
-        castRicochetBolt(castOrigin, forward, traits, true);
+      if (spellType === "homing") {
+        castHomingOrb(castOrigin, forward, traits, true);
+      } else if (spellType === "piercing") {
+        castPiercingBolt(castOrigin, forward, traits, true);
       }
     }
 
-    // --- Jagged Ricochet Bolt (sharpCornerCount >= 3) ---
-    // Bounces off world boundaries, shrines, and enemies up to Math.min(4, sharpCornerCount) times, emitting crisp spark bursts on each rebound.
-    function castRicochetBolt(castOrigin, forward, traits, isEnhanced = false) {
+    // --- Sharp Strokes (3+ sharp corners): Cast jagged Piercing Bolts ---
+    // Higher velocity, pierces up to 2 targets, ricochets once off world obstacles, and emits crisp angular spark particles.
+    function castPiercingBolt(castOrigin, forward, traits, isEnhanced = false) {
       playGlassCrackleSFX(1.15);
 
       const group = new THREE.Group();
@@ -1680,19 +1658,17 @@
         flatShading: true
       });
 
-      // Jagged main crystal bolt
-      const mainBoltGeo = new THREE.ConeGeometry(0.18, 1.45, 5);
+      const mainBoltGeo = new THREE.ConeGeometry(0.16, 1.4, 5);
       mainBoltGeo.rotateX(Math.PI / 2);
       const mainBolt = new THREE.Mesh(mainBoltGeo, boltMat);
       group.add(mainBolt);
 
-      // Jagged surrounding crystal spikes
       for (let s = 0; s < 4; s++) {
-        const subGeo = new THREE.ConeGeometry(0.09, 0.75, 4);
+        const subGeo = new THREE.ConeGeometry(0.08, 0.7, 4);
         subGeo.rotateX(Math.PI / 2);
         const sub = new THREE.Mesh(subGeo, boltMat);
         const angle = (s / 4) * Math.PI * 2;
-        sub.position.set(Math.cos(angle) * 0.24, Math.sin(angle) * 0.24, -0.35);
+        sub.position.set(Math.cos(angle) * 0.22, Math.sin(angle) * 0.22, -0.3);
         sub.rotation.z = angle;
         group.add(sub);
       }
@@ -1701,33 +1677,34 @@
       group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
       scene.add(group);
 
-      const baseSpeed = isEnhanced ? 4.8 : 4.2;
-      const speed = manaBuff && manaBuff.type === "ricochet" ? baseSpeed * 1.15 : baseSpeed;
+      // Higher velocity for Piercing Bolts
+      const baseSpeed = isEnhanced ? 6.2 : 5.6;
+      const speed = manaBuff && manaBuff.type === "pierce" ? baseSpeed * 1.15 : baseSpeed;
       const velocity = forward.clone().multiplyScalar(speed);
-      const maxBounces = Math.min(4, Math.max(1, traits.sharpCornerCount));
 
       spells.push({
         mesh: group,
         vel: velocity,
         speed,
-        hitRadius: 0.42,
-        spellBehavior: "ricochet-bolt",
+        hitRadius: 0.45,
+        spellBehavior: "piercing-bolt",
         sharpCornerCount: traits.sharpCornerCount,
-        bouncesRemaining: maxBounces,
+        pierceCountRemaining: 2, // Pierces up to 2 targets
+        ricochetCountRemaining: 1, // Ricochets once off world obstacles
         hitEnemyIds: new Set(),
         lastTrailPos: castOrigin.clone(),
         sparkTimer: 0,
-        life: 110,
-        maxLife: 110,
+        life: 120,
+        maxLife: 120,
         traits
       });
 
-      showBuffNotification(`⚡ Ricochet Bolt! (${traits.sharpCornerCount} corners: Bounces up to ${maxBounces} times with spark bursts)`, "#ffbe0b", 2.4);
+      showBuffNotification(`⚡ Piercing Bolt Cast! (${traits.sharpCornerCount} corners: Higher velocity, pierces 2 targets & 1 ricochet)`, "#ffbe0b", 2.6);
     }
 
-    // --- Flowing Pulse (sharpCornerCount === 0) ---
-    // Transform the cast into a Flowing Pulse with a wider aura, gentler drift, and brief lingering trail particles.
-    function castFlowingPulse(castOrigin, forward, traits, isEnhanced = false) {
+    // --- Smooth Strokes (0–1 sharp corners): Cast fluid Homing Orbs ---
+    // Slower velocity, curves gently toward nearby enemies or interactive objects, and bursts into a wider AoE ripple on impact.
+    function castHomingOrb(castOrigin, forward, traits, isEnhanced = false) {
       playHarmonicHumSFX(0.85);
 
       const group = new THREE.Group();
@@ -1740,20 +1717,19 @@
         transparent: true,
         opacity: 0.94
       });
-      // Wider aura sphere
-      const orbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 20), coreMat);
+
+      const orbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 20), coreMat);
       group.add(orbMesh);
 
-      // Wider concentric fluid aura rings
       const outerRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.88, 0.07, 12, 32),
-        new THREE.MeshBasicMaterial({ color: 0x80ffdb, transparent: true, opacity: 0.88 })
+        new THREE.TorusGeometry(0.82, 0.06, 12, 32),
+        new THREE.MeshBasicMaterial({ color: 0x80ffdb, transparent: true, opacity: 0.85 })
       );
       group.add(outerRing);
 
       const innerRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.64, 0.05, 10, 28),
-        new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.92 })
+        new THREE.TorusGeometry(0.58, 0.04, 10, 28),
+        new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.9 })
       );
       group.add(innerRing);
 
@@ -1761,49 +1737,31 @@
       group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
       scene.add(group);
 
-      // Gentler drift speed
-      const baseSpeed = isEnhanced ? 1.9 : 1.6;
-      const speed = manaBuff && manaBuff.type === "pulse" ? baseSpeed * 1.15 : baseSpeed;
+      // Slower velocity for Homing Orbs
+      const baseSpeed = isEnhanced ? 2.4 : 2.0;
+      const speed = manaBuff && manaBuff.type === "orb" ? baseSpeed * 1.15 : baseSpeed;
       const velocity = forward.clone().multiplyScalar(speed);
 
       spells.push({
         mesh: group,
         vel: velocity,
         speed,
-        hitRadius: 1.45,
-        spellBehavior: "flowing-pulse",
+        hitRadius: 1.35,
+        spellBehavior: "homing-orb",
         sharpCornerCount: traits.sharpCornerCount,
         trailTimer: 0,
         driftPhase: Math.random() * Math.PI * 2,
-        life: 140,
-        maxLife: 140,
+        life: 150,
+        maxLife: 150,
         traits
       });
 
-      showBuffNotification(`🌊 Flowing Pulse! (0 corners: Wide aura, gentle drift & brief lingering trail)`, "#4cc9f0", 2.4);
+      showBuffNotification(`🔵 Homing Orb Cast! (${traits.sharpCornerCount} corner(s): Slower velocity, curves toward targets & wider AoE ripple)`, "#4cc9f0", 2.6);
     }
 
-    // Cast standard free spell governed by Corner Sharpness
-    function castFreeSpell(traits) {
-      const manaCost = 10;
-      currentMana = Math.max(0, currentMana - manaCost);
-      updateHudStats();
-
-      const forward = new THREE.Vector3();
-      camera.getWorldDirection(forward);
-      const castOrigin = camera.position.clone().addScaledVector(forward, 1.35);
-
-      if (traits.sharpnessClass === "sharp") {
-        castRicochetBolt(castOrigin, forward, traits, false);
-      } else {
-        castFlowingPulse(castOrigin, forward, traits, false);
-      }
-    }
-
-    // Splinters Ricochet Bolt into secondary shrapnel on final impact
     function triggerSecondaryShrapnel(originPos, baseVelocity, count = 5) {
       playShrapnelShatterSFX();
-      spawnParticleBurst(originPos, 28, "ricochet");
+      spawnParticleBurst(originPos, 28, "pierce");
       spawnCastFeedbackLabel("💥 Bolt Shrapnel Splinter!", originPos.clone().add(new THREE.Vector3(0, 0.9, 0)), "#ffbe0b");
 
       const baseDir = baseVelocity.clone().normalize();
@@ -1847,15 +1805,15 @@
       }
     }
 
-    // Emits Pulsing Concussive Shockwave upon Flowing Pulse expiration
-    function triggerConcussiveShockwave(originPos, forwardDir, hasBuff = false) {
+    // Wider AoE ripple on impact for Homing Orbs
+    function triggerWiderAoERipple(originPos, forwardDir, hasBuff = false) {
       playConcussivePulseSFX();
-      const aoeRadius = hasBuff ? 9.2 : 8.0;
+      const aoeRadius = hasBuff ? 10.5 : 9.2; // Wider AoE ripple
       const damage = hasBuff ? 55 : 45;
       const knockbackForce = hasBuff ? 22 : 18;
 
       for (let r = 0; r < 4; r++) {
-        const ringGeo = new THREE.RingGeometry(0.5, 0.95, 32);
+        const ringGeo = new THREE.RingGeometry(0.5, 1.05, 32);
         const ringMat = new THREE.MeshBasicMaterial({
           color: r % 2 === 0 ? 0x4cc9f0 : 0x80ffdb,
           side: THREE.DoubleSide,
@@ -1871,15 +1829,15 @@
         shockwaves.push({
           mesh,
           scale: 1,
-          growSpeed: 14 + r * 5,
-          life: 0.65 + r * 0.16,
-          maxLife: 0.65 + r * 0.16
+          growSpeed: 16 + r * 5,
+          life: 0.7 + r * 0.16,
+          maxLife: 0.7 + r * 0.16
         });
       }
 
-      spawnLingeringRing(originPos, null, 0.7, aoeRadius * 0.9, 0x4cc9f0, 1.2);
-      spawnLingeringRing(originPos.clone().add(new THREE.Vector3(0, 0.45, 0)), camera.quaternion, 0.6, aoeRadius * 0.7, 0x80ffdb, 1.05);
-      spawnParticleBurst(originPos, 36, "pulse");
+      spawnLingeringRing(originPos, null, 0.8, aoeRadius * 0.95, 0x4cc9f0, 1.3);
+      spawnLingeringRing(originPos.clone().add(new THREE.Vector3(0, 0.45, 0)), camera.quaternion, 0.7, aoeRadius * 0.75, 0x80ffdb, 1.15);
+      spawnParticleBurst(originPos, 42, "orb");
 
       let hitCount = 0;
       for (const enemy of enemies) {
@@ -1900,7 +1858,7 @@
       }
 
       spawnCastFeedbackLabel(
-        hitCount > 0 ? `🌊 Flowing Pulse Shockwave (${hitCount} hit!)` : `🌊 Flowing Pulse Shockwave`,
+        hitCount > 0 ? `🔵 Homing Orb AoE Ripple (${hitCount} hit!)` : `🔵 Homing Orb AoE Ripple`,
         originPos.clone().add(new THREE.Vector3(0, 1.1, 0)),
         "#4cc9f0"
       );
@@ -1934,11 +1892,9 @@
       resizeDrawCanvas();
     });
 
-    // 2D Canvas Overlay: Stroke Drawing with Sharp Angle Vertices & Fluid Ribbon Aesthetics
     function drawOverlay() {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
-      // 1. Render sparks emitted at sharp corners
       for (let s = hudCanvasSparks.length - 1; s >= 0; s--) {
         const spark = hudCanvasSparks[s];
         spark.x += spark.vx;
@@ -1961,7 +1917,6 @@
         dctx.restore();
       }
 
-      // 2. Render active gesture stroke and traits (Sharper/brighter when corners cross threshold)
       if (currentStroke.length > 1) {
         const traits = parseStrokeTraits(currentStroke);
         const nearForest = getNearestDormantForestShrine();
@@ -1986,7 +1941,6 @@
         });
         dctx.stroke();
 
-        // Render acute diamond vertices with corner-spark ticks at detected vertices
         traits.sharpCorners.forEach((sc) => {
           dctx.save();
           dctx.translate(sc.x, sc.y);
@@ -2021,7 +1975,6 @@
         dctx.restore();
       }
 
-      // 3. Render 3D Floating Cast Feedback Labels
       for (const fl of floatingLabels) {
         const screenPos = fl.pos.clone().project(camera);
         if (screenPos.z < 1) {
@@ -2051,7 +2004,6 @@
         }
       }
 
-      // 4. Enemy Health Bars
       enemies.forEach(enemy => {
         if (enemy.respawnTimer > 0 || enemy.hp >= enemy.maxHp) return;
         const hpPos = enemy.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0));
@@ -2069,7 +2021,6 @@
         }
       });
 
-      // 5. Runic Shrines Screen Space HUD
       activeShrines.forEach(shrine => {
         const worldPos = shrine.pos.clone().add(new THREE.Vector3(0, 3.2, 0));
         const screenPos = worldPos.clone().project(camera);
@@ -2085,7 +2036,7 @@
 
             const isNear = dist < shrine.radius;
             const badgeBg = shrine.awakened
-              ? (shrine.reactionType === "ricochet" ? "rgba(255, 190, 11, 0.88)" : "rgba(76, 201, 240, 0.88)")
+              ? (shrine.reactionType === "pierce" ? "rgba(255, 190, 11, 0.88)" : "rgba(76, 201, 240, 0.88)")
               : "rgba(30, 41, 59, 0.8)";
 
             const title = shrine.awakened
@@ -2124,7 +2075,6 @@
         }
       });
 
-      // 6. Interactive Mutation Shrines Screen Space HUD
       mutationShrines.forEach(msh => {
         const worldPos = msh.pos.clone().add(new THREE.Vector3(0, 3.6, 0));
         const screenPos = worldPos.clone().project(camera);
@@ -2140,7 +2090,7 @@
 
             const isNear = dist < msh.radius;
             const badgeBg = "rgba(35, 26, 54, 0.88)";
-            const borderColor = msh.mutationType === "shard" ? "#ffbe0b" : "#4cc9f0";
+            const borderColor = msh.mutationType === "pierce" ? "#ffbe0b" : "#4cc9f0";
             const title = `✨ ${msh.name} [MUTATION SHRINE]`;
 
             dctx.font = "bold 12.5px 'Segoe UI', sans-serif";
@@ -2162,7 +2112,7 @@
               dctx.fillText(msh.hint, sx, sy + 17);
             } else {
               dctx.fillStyle = "rgba(230, 220, 255, 0.78)";
-              dctx.fillText(`${dist.toFixed(0)}m • Corner Sharpness Analyzer (≥3 vs 0)`, sx, sy + 17);
+              dctx.fillText(`${dist.toFixed(0)}m • Corner Sharpness Analyzer (≥3 vs 0–1)`, sx, sy + 17);
             }
 
             dctx.restore();
@@ -2170,7 +2120,6 @@
         }
       });
 
-      // 7. Forest Shrines Screen Space HUD
       forestShrines.forEach(fsh => {
         const worldPos = fsh.pos.clone().add(new THREE.Vector3(0, 3.5, 0));
         const screenPos = worldPos.clone().project(camera);
@@ -2244,7 +2193,7 @@
 
       if (enemy.hp <= 0) {
         spawnParticleBurst(enemy.mesh.position, 24, "spark");
-        spawnLoot(enemy.mesh.position, Math.random() > 0.5 ? "ricochet" : "pulse");
+        spawnLoot(enemy.mesh.position, Math.random() > 0.5 ? "pierce" : "fluid");
         spawnAmbientManaMote(enemy.mesh.position);
         spawnAmbientManaMote(enemy.mesh.position);
         enemy.mesh.visible = false;
@@ -2252,8 +2201,8 @@
       }
     }
 
-    // Find nearest target for soft homing (Flowing Pulse)
-    function findSoftHomingTarget(originPos, currentDir, maxDist = 28.0, maxAngleCos = 0.45) {
+    // Find nearest target for soft homing (Homing Orbs)
+    function findSoftHomingTarget(originPos, currentDir, maxDist = 32.0, maxAngleCos = 0.35) {
       let bestTarget = null;
       let bestScore = -Infinity;
       for (const e of enemies) {
@@ -2266,7 +2215,7 @@
         const dot = currentDir.dot(dirToEnemy);
         if (dot < maxAngleCos) continue;
 
-        const score = dot * 2.0 - (dist / maxDist);
+        const score = dot * 2.5 - (dist / maxDist);
         if (score > bestScore) {
           bestScore = score;
           bestTarget = e;
@@ -2310,7 +2259,7 @@
       let speedMult = 1.0;
       if (manaBuff) {
         manaBuff.timeLeft -= dt;
-        if (manaBuff.type === "pulse") speedMult = 1.12;
+        if (manaBuff.type === "orb") speedMult = 1.12;
         if (manaBuff.timeLeft <= 0) {
           manaBuff = null;
           buffIndicator.style.display = "none";
@@ -2334,7 +2283,6 @@
       }
       camera.position.y = 1.8;
 
-      // Update Runic Shrines
       activeShrines.forEach(sh => {
         sh.pulseTime += dt * 2;
         sh.core.rotation.y += 0.02;
@@ -2350,7 +2298,6 @@
         }
       });
 
-      // Update Mutation Shrines
       mutationShrines.forEach(msh => {
         msh.pulseTime += dt * 2.5;
         msh.core.rotation.y += 0.03;
@@ -2361,7 +2308,6 @@
         }
       });
 
-      // Update Forest Shrines
       forestShrines.forEach(fsh => {
         fsh.pulseTime += dt * 2.2;
         fsh.core.rotation.y += fsh.state === "overloaded" ? 0.14 : 0.018;
@@ -2390,7 +2336,6 @@
         }
       });
 
-      // Update Friendly Sprite Guides
       spriteGuides.forEach((sg, idx) => {
         sg.phase += dt * 4.5;
         sg.orbitAngle += dt * 0.9;
@@ -2437,7 +2382,6 @@
         }
       });
 
-      // Update Shockwaves
       for (let w = shockwaves.length - 1; w >= 0; w--) {
         const sw = shockwaves[w];
         sw.life -= dt;
@@ -2452,7 +2396,6 @@
         }
       }
 
-      // Update Lingering Particle Rings
       for (let lr = lingeringRings.length - 1; lr >= 0; lr--) {
         const ring = lingeringRings[lr];
         ring.life -= dt;
@@ -2467,7 +2410,6 @@
         }
       }
 
-      // Update Fluid Ribbon Rings
       for (let fr = fluidRibbonRings.length - 1; fr >= 0; fr--) {
         const frRing = fluidRibbonRings[fr];
         frRing.life -= dt;
@@ -2482,7 +2424,6 @@
         }
       }
 
-      // Update Crackling Angular Spark Trails
       for (let ct = cracklingTrails.length - 1; ct >= 0; ct--) {
         const trail = cracklingTrails[ct];
         trail.life -= dt;
@@ -2495,7 +2436,6 @@
         }
       }
 
-      // Update Void Sentinels
       enemies.forEach(enemy => {
         if (enemy.respawnTimer > 0) {
           enemy.respawnTimer -= dt;
@@ -2529,7 +2469,6 @@
         if (enemy.hitCooldown > 0) enemy.hitCooldown -= dt;
       });
 
-      // Update Ambient Mana Motes
       if (ambientMana.length < 24 && Math.random() < 0.02) {
         spawnAmbientManaMote();
       }
@@ -2557,52 +2496,49 @@
           absorbedManaCount++;
           currentMana = Math.min(maxMana, currentMana + 20);
           updateHudStats();
-          spawnParticleBurst(mote.mesh.position, 6, "pulse");
+          spawnParticleBurst(mote.mesh.position, 6, "orb");
           scene.remove(mote.mesh);
           mote.mesh.material.dispose();
           ambientMana.splice(m, 1);
         }
       }
 
-      // --- Update Active Spells (Ricochet Bolt vs Flowing Pulse) ---
+      // --- Update Active Spells (Piercing Bolt vs Homing Orb) ---
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
-        const isRicochet = sp.spellBehavior === "ricochet-bolt";
-        const isPulse = sp.spellBehavior === "flowing-pulse";
+        const isPiercing = sp.spellBehavior === "piercing-bolt";
+        const isHoming = sp.spellBehavior === "homing-orb";
         const isSecondaryShrapnel = sp.spellBehavior === "secondary-shrapnel";
 
         sp.life -= dt * 60;
 
-        // 1. Flowing Pulse: Gentler drift, wider aura, and brief lingering trail particles
-        if (isPulse) {
+        // 1. Smooth Strokes (0–1 corners): Homing Orbs — slower velocity, curves gently toward nearby enemies or interactive objects
+        if (isHoming) {
           sp.driftPhase += dt * 3.5;
           const currentDir = sp.vel.clone().normalize();
 
-          // Soft Homing towards closest target in forward cone
-          const targetEnemy = findSoftHomingTarget(sp.mesh.position, currentDir, 28.0, 0.45);
+          const targetEnemy = findSoftHomingTarget(sp.mesh.position, currentDir, 32.0, 0.35);
           if (targetEnemy) {
             const desiredDir = targetEnemy.mesh.position.clone().sub(sp.mesh.position).normalize();
-            currentDir.lerp(desiredDir, dt * 2.2).normalize();
+            currentDir.lerp(desiredDir, dt * 2.8).normalize();
             sp.vel.copy(currentDir.multiplyScalar(sp.speed));
           }
 
-          // Gentle vertical drift oscillation
           const driftLift = Math.sin(sp.driftPhase) * 0.06;
           sp.mesh.position.y += driftLift * dt * 60;
 
-          // Brief lingering trail particles & ribbon rings
           sp.trailTimer += dt;
           if (sp.trailTimer >= 0.06) {
             sp.trailTimer = 0;
             spawnFluidRibbonRing(sp.mesh.position, currentDir, 0.65, 0x4cc9f0, 0.6);
-            spawnParticleBurst(sp.mesh.position, 1, "pulse");
+            spawnParticleBurst(sp.mesh.position, 1, "orb");
           }
           sp.mesh.rotation.z += 0.12;
           sp.mesh.rotation.y += 0.06;
         }
 
-        // 2. Ricochet Bolt: Bounces off world boundaries, shrines, and enemies up to Math.min(4, sharpCornerCount) times
-        if (isRicochet) {
+        // 2. Sharp Strokes (3+ corners): Piercing Bolts — higher velocity, pierces up to 2 targets, ricochets once off obstacles
+        if (isPiercing) {
           sp.mesh.rotation.z += 0.45;
           sp.sparkTimer += dt;
           if (sp.lastTrailPos.distanceTo(sp.mesh.position) >= 0.65) {
@@ -2625,7 +2561,6 @@
         let impactOccurred = false;
         let hitEnemy = null;
 
-        // Collision with Sentinels
         for (const enemy of enemies) {
           if (enemy.respawnTimer > 0) continue;
           if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + sp.hitRadius) {
@@ -2635,47 +2570,41 @@
         }
 
         if (hitEnemy) {
-          if (isRicochet) {
+          if (isPiercing) {
             if (!sp.hitEnemyIds.has(hitEnemy)) {
               sp.hitEnemyIds.add(hitEnemy);
               const boltDmg = 52;
               damageEnemy(hitEnemy, boltDmg, 0xffbe0b);
               playGlassCrackleSFX(0.9);
-              spawnParticleBurst(sp.mesh.position, 16, "ricochet");
+              spawnParticleBurst(sp.mesh.position, 16, "pierce");
 
-              if (sp.bouncesRemaining > 0) {
-                sp.bouncesRemaining--;
-                // Rebound off enemy towards another target or reflect vector
-                const reflectDir = sp.vel.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 1.5).normalize();
-                sp.vel.copy(reflectDir.multiplyScalar(sp.speed));
-                spawnCastFeedbackLabel(`⚡ Ricochet! (${sp.bouncesRemaining} left)`, hitEnemy.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), "#ffbe0b");
+              if (sp.pierceCountRemaining > 1) {
+                sp.pierceCountRemaining--;
+                spawnCastFeedbackLabel(`⚡ Pierced Target! (${sp.pierceCountRemaining} pierce left)`, hitEnemy.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), "#ffbe0b");
               } else {
-                triggerSecondaryShrapnel(sp.mesh.position, sp.vel, 4);
                 impactOccurred = true;
               }
             }
-          } else if (isPulse) {
+          } else if (isHoming) {
             impactOccurred = true;
           } else if (isSecondaryShrapnel) {
             damageEnemy(hitEnemy, 24, 0xffbe0b);
-            spawnParticleBurst(sp.mesh.position, 8, "ricochet");
+            spawnParticleBurst(sp.mesh.position, 8, "pierce");
             impactOccurred = true;
           } else {
             impactOccurred = true;
           }
         }
 
-        // Collision with Pillars / Shrines / World boundaries
         if (!impactOccurred) {
-          // Check world boundaries (-110 to 110)
           if (Math.abs(sp.mesh.position.x) > 115 || Math.abs(sp.mesh.position.z) > 115) {
-            if (isRicochet && sp.bouncesRemaining > 0) {
-              sp.bouncesRemaining--;
+            if (isPiercing && sp.ricochetCountRemaining > 0) {
+              sp.ricochetCountRemaining--;
               if (Math.abs(sp.mesh.position.x) > 115) sp.vel.x *= -1;
               if (Math.abs(sp.mesh.position.z) > 115) sp.vel.z *= -1;
               playGlassCrackleSFX(1.0);
-              spawnParticleBurst(sp.mesh.position, 14, "ricochet");
-              spawnCastFeedbackLabel(`⚡ Boundary Rebound!`, sp.mesh.position, "#ffbe0b");
+              spawnParticleBurst(sp.mesh.position, 14, "pierce");
+              spawnCastFeedbackLabel(`⚡ Boundary Ricochet!`, sp.mesh.position, "#ffbe0b");
             } else {
               impactOccurred = true;
             }
@@ -2687,15 +2616,15 @@
               const dz = sp.mesh.position.z - p.pos.z;
               const horizDist = Math.hypot(dx, dz);
               if (horizDist < p.radius + sp.hitRadius && sp.mesh.position.y > 0 && sp.mesh.position.y < p.height + 0.5) {
-                if (isRicochet && sp.bouncesRemaining > 0) {
-                  sp.bouncesRemaining--;
+                if (isPiercing && sp.ricochetCountRemaining > 0) {
+                  sp.ricochetCountRemaining--;
                   const normal = new THREE.Vector3(dx, 0, dz).normalize();
                   sp.vel.reflect(normal);
                   playGlassCrackleSFX(1.0);
-                  spawnParticleBurst(sp.mesh.position, 14, "ricochet");
-                  spawnCastFeedbackLabel(`⚡ Shrine Rebound!`, sp.mesh.position, "#ffbe0b");
+                  spawnParticleBurst(sp.mesh.position, 14, "pierce");
+                  spawnCastFeedbackLabel(`⚡ Obstacle Ricochet!`, sp.mesh.position, "#ffbe0b");
                 } else {
-                  if (isRicochet) triggerSecondaryShrapnel(sp.mesh.position, sp.vel, 5);
+                  if (isPiercing) triggerSecondaryShrapnel(sp.mesh.position, sp.vel, 5);
                   impactOccurred = true;
                 }
                 break;
@@ -2704,27 +2633,25 @@
           }
         }
 
-        // Collision with Ground
         if (!impactOccurred && sp.mesh.position.y <= 0.25) {
-          if (isRicochet && sp.bouncesRemaining > 0) {
-            sp.bouncesRemaining--;
+          if (isPiercing && sp.ricochetCountRemaining > 0) {
+            sp.ricochetCountRemaining--;
             sp.vel.y = Math.abs(sp.vel.y) * 0.9;
             playGlassCrackleSFX(0.9);
-            spawnParticleBurst(sp.mesh.position, 12, "ricochet");
+            spawnParticleBurst(sp.mesh.position, 12, "pierce");
           } else {
             sp.mesh.position.y = 0.25;
-            if (isRicochet) triggerSecondaryShrapnel(sp.mesh.position, sp.vel, 5);
+            if (isPiercing) triggerSecondaryShrapnel(sp.mesh.position, sp.vel, 5);
             impactOccurred = true;
           }
         }
 
-        // Terminal Expiration or Impact
         if (impactOccurred || sp.life <= 0) {
-          if (isPulse) {
-            const hasPulseBuff = manaBuff && manaBuff.type === "pulse";
-            triggerConcussiveShockwave(sp.mesh.position, sp.vel.clone().normalize(), hasPulseBuff);
-          } else if (isRicochet && impactOccurred) {
-            spawnParticleBurst(sp.mesh.position, 18, "ricochet");
+          if (isHoming) {
+            const hasHomingBuff = manaBuff && manaBuff.type === "orb";
+            triggerWiderAoERipple(sp.mesh.position, sp.vel.clone().normalize(), hasHomingBuff);
+          } else if (isPiercing && impactOccurred) {
+            spawnParticleBurst(sp.mesh.position, 18, "pierce");
           }
 
           scene.remove(sp.mesh);
@@ -2736,7 +2663,6 @@
         }
       }
 
-      // Update 3D Particles
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.mesh.position.add(p.vel);
@@ -2752,7 +2678,6 @@
         }
       }
 
-      // Update & Collect Loots
       for (let i = loots.length - 1; i >= 0; i--) {
         const lt = loots[i];
         lt.time += dt * 3;
