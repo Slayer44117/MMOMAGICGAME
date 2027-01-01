@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Drawn Rune Realms — Corner Sharpness Spell Mutation</title>
+  <title>Drawn Rune Realms — Trait-Reactive World Shrines</title>
   <style>
     body { margin: 0; overflow: hidden; background: #0c1021; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f6ff; user-select: none; }
     #hud {
@@ -91,22 +91,63 @@
     }
     #buffIndicator {
       position: fixed;
-      bottom: 24px;
+      bottom: 74px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 1px solid #ffaa00;
-      padding: 10px 24px;
+      padding: 9px 22px;
       border-radius: 30px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       display: none;
       align-items: center;
       gap: 10px;
       pointer-events: none;
-      z-index: 10;
+      z-index: 14;
       box-shadow: 0 0 20px rgba(255, 170, 0, 0.35);
       white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+    #buffBar {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      pointer-events: none;
+      z-index: 15;
+      white-space: nowrap;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .buff-pill {
+      background: rgba(12, 16, 33, 0.94);
+      border: 1.5px solid #4cc9f0;
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      animation: buffPulse 2s infinite ease-in-out;
+    }
+    .buff-timer {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-family: monospace;
+    }
+    @keyframes buffPulse {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
     }
     .hud-tag {
       background: rgba(255, 255, 255, 0.1);
@@ -114,15 +155,10 @@
       border-radius: 10px;
       color: #64dfdf;
     }
-    .hud-tag.sharpness {
-      color: #00f0ff;
-      background: rgba(0, 240, 255, 0.12);
-      border: 1px solid rgba(0, 240, 255, 0.38);
-    }
     .hud-tag.trait-shrine {
-      color: #80ffdb;
-      background: rgba(76, 201, 240, 0.16);
-      border: 1px solid rgba(76, 201, 240, 0.4);
+      color: #ffd166;
+      background: rgba(255, 209, 102, 0.16);
+      border: 1px solid rgba(255, 209, 102, 0.4);
     }
     .hud-tag.forest {
       color: #80ed99;
@@ -140,18 +176,18 @@
     <span>WASD: Move</span>
     <span>Right-Drag / Q-E: Look</span>
     <span>Left-Drag: Draw Rune</span>
-    <span class="hud-tag sharpness" id="sharpnessHud">Corner Sharpness: Smooth (0–1 corners &gt;75°) → Flow Orb (Soft Gold AoE) · Sharp (2+ corners &gt;75°) → Jagged Bolt (Electric Cyan Ricochet)</span>
-    <span class="hud-tag trait-shrine" id="traitShrineHud">Trait Shrines: 0/4 Charged</span>
+    <span class="hud-tag trait-shrine" id="traitShrineHud">Trait Shrines: 0/4 Awakened</span>
     <span class="hud-tag forest" id="forestShrineHud">Forest Shrines: 0/3</span>
     <span class="hud-tag mana-pool" id="manaPoolHud">Mana: 100/100</span>
     <span class="hud-tag" id="lootHud">Loot: 0</span>
   </div>
   <div id="reticleTraitHud">
-    <span class="reticle-glyph">✦ Flow Orb (0 corners)</span>
-    <span style="opacity:0.8;font-weight:500;font-size:10px;">Smooth Stroke · Soft Gold Homing Orb &amp; AoE Pulse</span>
+    <span class="reticle-glyph">✦ Draw Stroke</span>
+    <span style="opacity:0.8;font-weight:500;font-size:10px;">Draw Sharp (angles), Swift (speed), Grand (size), or Flow (smooth)</span>
   </div>
   <div id="crosshair"></div>
   <div id="buffIndicator"></div>
+  <div id="buffBar"></div>
   <canvas id="drawCanvas"></canvas>
 
   <script type="importmap">
@@ -286,31 +322,6 @@
       osc.stop(t + 0.15);
     }
 
-    function playChimeSFX(isAngular = false) {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const t = ctx.currentTime;
-      const freqs = isAngular
-        ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
-        : [392.00, 493.88, 587.33, 783.99, 987.77];
-
-      freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = isAngular ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(freq, t + idx * 0.06);
-
-        gain.gain.setValueAtTime(0.001, t + idx * 0.06);
-        gain.gain.linearRampToValueAtTime(0.14 / (idx * 0.35 + 1), t + idx * 0.06 + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.06 + 1.25);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t + idx * 0.06);
-        osc.stop(t + idx * 0.06 + 1.3);
-      });
-    }
-
     function playHarmonicHumSFX(duration = 0.8) {
       const ctx = getAudioContext();
       if (!ctx) return;
@@ -361,14 +372,70 @@
       osc.stop(t + 0.46);
     }
 
+    // Trait Shrine Awaken Sound
+    function playShrineAwakenSFX(traitType) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const chord = [329.63, 440.00, 554.37, 659.25, 880.00];
+      chord.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = (traitType === "sharp" || traitType === "swift") ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, t + idx * 0.045);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, t + idx * 0.045 + 0.85);
+        gain.gain.setValueAtTime(0.001, t + idx * 0.045);
+        gain.gain.linearRampToValueAtTime(0.13 / (idx * 0.35 + 1), t + idx * 0.045 + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.045 + 1.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t + idx * 0.045);
+        osc.stop(t + idx * 0.045 + 1.6);
+      });
+    }
+
+    // Non-Matching Muted Ripple Sound
+    function playMutedRippleSFX() {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(45, t + 0.28);
+      gain.gain.setValueAtTime(0.24, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(220, t);
+      filter.frequency.exponentialRampToValueAtTime(60, t + 0.28);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    }
+
     const drawCanvas = document.getElementById("drawCanvas");
     const dctx = drawCanvas.getContext("2d");
     const buffIndicator = document.getElementById("buffIndicator");
+    const buffBar = document.getElementById("buffBar");
     const traitShrineHud = document.getElementById("traitShrineHud");
     const forestShrineHud = document.getElementById("forestShrineHud");
     const manaPoolHud = document.getElementById("manaPoolHud");
     const lootHud = document.getElementById("lootHud");
     const reticleTraitHud = document.getElementById("reticleTraitHud");
+
+    // Buff State System with Timers
+    const activeBuffs = {
+      sharp: { name: "⚡ Keen Force", detail: "+40% Spell Speed & +1 Ricochet", timeLeft: 0, color: "#00f0ff" },
+      swift: { name: "༄ Zephyr Haste", detail: "+40% Move Speed & -50% Mana Cost", timeLeft: 0, color: "#70e000" },
+      grand: { name: "✺ Colossal Reach", detail: "+80% Impact & AoE Pulse Radius", timeLeft: 0, color: "#ffaa00" },
+      flow:  { name: "≈ Mana Wellspring", detail: "+30 Mana/s Rapid Regeneration", timeLeft: 0, color: "#4cc9f0" }
+    };
 
     let reticleHideTimeout = null;
     function updateReticleHud(glyphBadge, subDetail, color, holdDurationMs = 2200) {
@@ -475,12 +542,57 @@
       });
     }
 
-    // Trait Shrines Setup
+    // --- Trait-Reactive World Shrines Definitions ---
+    // 4 distinct interactive shrines attuned to specific drawing traits:
+    // 1. Sharp (high corner/angle count > 75°)
+    // 2. Swift (fast stroke speed > 750 px/s)
+    // 3. Grand (large stroke size / length > 380px)
+    // 4. Flow (smooth continuous curved arc)
     const traitShrineDefinitions = [
-      { id: "ang_1", traitType: "angular", name: "Obelisk of Sharp Precision", pos: new THREE.Vector3(-18, 0, 7) },
-      { id: "ang_2", traitType: "angular", name: "Faceted Apex of Cinders", pos: new THREE.Vector3(18, 0, -20) },
-      { id: "flu_1", traitType: "fluid", name: "Monolith of Resonant Flow", pos: new THREE.Vector3(18, 0, 7) },
-      { id: "flu_2", traitType: "fluid", name: "Sleek Sanctuary of Waves", pos: new THREE.Vector3(-18, 0, -20) }
+      {
+        id: "shrine_sharp",
+        name: "Apex of Keen Edges",
+        traitType: "sharp",
+        traitLabel: "SHARP",
+        glyphIcon: "⚡",
+        requirementText: "2+ Sharp Corners (>75°)",
+        themeColorHex: 0x00f0ff,
+        themeColorStr: "#00f0ff",
+        pos: new THREE.Vector3(-22, 0, 9)
+      },
+      {
+        id: "shrine_swift",
+        name: "Gale Altar of Zephyr",
+        traitType: "swift",
+        traitLabel: "SWIFT",
+        glyphIcon: "༄",
+        requirementText: "Fast Stroke Speed (>750 px/s)",
+        themeColorHex: 0x70e000,
+        themeColorStr: "#70e000",
+        pos: new THREE.Vector3(22, 0, 9)
+      },
+      {
+        id: "shrine_grand",
+        name: "Monolith of Titan Reach",
+        traitType: "grand",
+        traitLabel: "GRAND",
+        glyphIcon: "✺",
+        requirementText: "Grand Stroke (Length >380px)",
+        themeColorHex: 0xffaa00,
+        themeColorStr: "#ffaa00",
+        pos: new THREE.Vector3(-22, 0, -22)
+      },
+      {
+        id: "shrine_flow",
+        name: "Wellspring of Pure Flow",
+        traitType: "flow",
+        traitLabel: "FLOW",
+        glyphIcon: "≈",
+        requirementText: "Smooth Curves (0–1 Corners)",
+        themeColorHex: 0x4cc9f0,
+        themeColorStr: "#4cc9f0",
+        pos: new THREE.Vector3(22, 0, -22)
+      }
     ];
 
     const traitShrines = [];
@@ -496,7 +608,6 @@
     let lootCount = 0;
     let maxMana = 100;
     let currentMana = 100;
-    let temporaryManaAuraTimer = 0;
     const playerKnockbackVel = new THREE.Vector3();
 
     function buildTraitShrines() {
@@ -504,150 +615,173 @@
         const group = new THREE.Group();
         group.position.copy(def.pos);
 
-        let core, ring, beacon, light, auraDome;
-        const isAngular = def.traitType === "angular";
+        const stoneMat = new THREE.MeshStandardMaterial({
+          color: 0x182232,
+          roughness: 0.72,
+          metalness: 0.28,
+          flatShading: true
+        });
 
-        if (isAngular) {
-          const baseGeo = new THREE.CylinderGeometry(2.2, 2.6, 0.65, 6);
-          const baseMat = new THREE.MeshStandardMaterial({ color: 0x142028, roughness: 0.65, metalness: 0.35, flatShading: true });
-          const base = new THREE.Mesh(baseGeo, baseMat);
-          base.position.y = 0.32;
-          group.add(base);
+        // 1. Base Pedestal
+        let baseMesh;
+        if (def.traitType === "sharp") {
+          baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 0.7, 6), stoneMat);
+        } else if (def.traitType === "swift") {
+          baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.7, 3), stoneMat);
+        } else if (def.traitType === "grand") {
+          baseMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.8, 4.2), stoneMat);
+        } else {
+          baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 0.65, 32), stoneMat);
+        }
+        baseMesh.position.y = 0.35;
+        group.add(baseMesh);
 
+        // 2. Pillars / Monolith shaft
+        const shaftMat = new THREE.MeshStandardMaterial({
+          color: 0x223247,
+          roughness: 0.5,
+          metalness: 0.4,
+          flatShading: (def.traitType === "sharp" || def.traitType === "swift")
+        });
+
+        if (def.traitType === "sharp") {
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.1, 4.4, 6), shaftMat);
+          shaft.position.y = 2.5;
+          group.add(shaft);
           for (let k = 0; k < 6; k++) {
-            const angle = (k / 6) * Math.PI * 2;
-            const spikeGeo = new THREE.ConeGeometry(0.25, 1.4, 4);
-            const spike = new THREE.Mesh(spikeGeo, baseMat);
-            spike.position.set(Math.cos(angle) * 1.85, 0.8, Math.sin(angle) * 1.85);
+            const a = (k / 6) * Math.PI * 2;
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.4, 4), shaftMat);
+            spike.position.set(Math.cos(a) * 1.8, 0.9, Math.sin(a) * 1.8);
             group.add(spike);
           }
-
-          const shaftGeo = new THREE.CylinderGeometry(0.48, 1.05, 4.6, 6);
-          const shaft = new THREE.Mesh(shaftGeo, new THREE.MeshStandardMaterial({
-            color: 0x1c3140,
-            roughness: 0.45,
-            metalness: 0.5,
-            flatShading: true
-          }));
+        } else if (def.traitType === "swift") {
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 4.5, 3), shaftMat);
+          shaft.position.y = 2.55;
+          shaft.rotation.y = Math.PI / 6;
+          group.add(shaft);
+          for (let f = 0; f < 3; f++) {
+            const fa = (f / 3) * Math.PI * 2;
+            const fin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 1.2), shaftMat);
+            fin.position.set(Math.cos(fa) * 1.35, 1.8, Math.sin(fa) * 1.35);
+            fin.rotation.y = fa;
+            group.add(fin);
+          }
+        } else if (def.traitType === "grand") {
+          const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.6, 1.6), shaftMat);
           shaft.position.y = 2.6;
           group.add(shaft);
-
-          const capGeo = new THREE.ConeGeometry(0.5, 1.3, 6);
-          const cap = new THREE.Mesh(capGeo, shaft.material);
-          cap.position.y = 5.25;
-          group.add(cap);
-
-          const coreGeo = new THREE.OctahedronGeometry(0.72, 0);
-          const coreMat = new THREE.MeshStandardMaterial({
-            color: 0x00f0ff,
-            emissive: 0x0099cc,
-            emissiveIntensity: 0.85,
-            roughness: 0.15,
-            metalness: 0.85,
-            flatShading: true
-          });
-          core = new THREE.Mesh(coreGeo, coreMat);
-          core.position.y = 3.6;
-          group.add(core);
-
-          const ringGeo = new THREE.RingGeometry(2.8, 3.25, 6);
-          const ringMat = new THREE.MeshBasicMaterial({
-            color: 0x00f0ff,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.35
-          });
-          ring = new THREE.Mesh(ringGeo, ringMat);
-          ring.rotation.x = -Math.PI / 2;
-          ring.position.y = 0.05;
-          group.add(ring);
-
-          const beaconGeo = new THREE.CylinderGeometry(0.2, 0.7, 45, 6, 1, true);
-          const beaconMat = new THREE.MeshBasicMaterial({
-            color: 0x00f0ff,
-            transparent: true,
-            opacity: 0,
-            side: THREE.DoubleSide,
-            depthWrite: false
-          });
-          beacon = new THREE.Mesh(beaconGeo, beaconMat);
-          beacon.position.y = 22.5;
-          group.add(beacon);
-
-          light = new THREE.PointLight(0x00f0ff, 0.45, 14);
-          light.position.set(0, 3.8, 0);
-          group.add(light);
+          for (let c = 0; c < 4; c++) {
+            const ca = (c / 4) * Math.PI * 2 + Math.PI / 4;
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), shaftMat);
+            col.position.set(Math.cos(ca) * 1.85, 1.9, Math.sin(ca) * 1.85);
+            group.add(col);
+          }
         } else {
-          const baseGeo = new THREE.CylinderGeometry(2.3, 2.7, 0.55, 32);
-          const baseMat = new THREE.MeshStandardMaterial({ color: 0x221a14, roughness: 0.75, metalness: 0.2 });
-          const base = new THREE.Mesh(baseGeo, baseMat);
-          base.position.y = 0.28;
-          group.add(base);
-
-          const colGeo = new THREE.CylinderGeometry(0.85, 1.15, 4.8, 32);
-          const col = new THREE.Mesh(colGeo, new THREE.MeshStandardMaterial({
-            color: 0x3d2c18,
-            roughness: 0.35,
-            metalness: 0.3
-          }));
-          col.position.y = 2.65;
-          group.add(col);
-
-          const topDomeGeo = new THREE.SphereGeometry(0.85, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
-          const topDome = new THREE.Mesh(topDomeGeo, col.material);
-          topDome.position.y = 5.05;
-          group.add(topDome);
-
-          const coreGeo = new THREE.SphereGeometry(0.68, 32, 32);
-          const coreMat = new THREE.MeshStandardMaterial({
-            color: 0xffd166,
-            emissive: 0xff9e00,
-            emissiveIntensity: 0.8,
-            roughness: 0.1,
-            metalness: 0.2
-          });
-          core = new THREE.Mesh(coreGeo, coreMat);
-          core.position.y = 3.6;
-          group.add(core);
-
-          const ringGeo = new THREE.RingGeometry(2.8, 3.25, 32);
-          const ringMat = new THREE.MeshBasicMaterial({
-            color: 0xffd166,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.35
-          });
-          ring = new THREE.Mesh(ringGeo, ringMat);
-          ring.rotation.x = -Math.PI / 2;
-          ring.position.y = 0.05;
-          group.add(ring);
-
-          const beaconGeo = new THREE.CylinderGeometry(0.2, 0.7, 45, 32, 1, true);
-          const beaconMat = new THREE.MeshBasicMaterial({
-            color: 0xffd166,
-            transparent: true,
-            opacity: 0,
-            side: THREE.DoubleSide,
-            depthWrite: false
-          });
-          beacon = new THREE.Mesh(beaconGeo, beaconMat);
-          beacon.position.y = 22.5;
-          group.add(beacon);
-
-          light = new THREE.PointLight(0xffd166, 0.45, 14);
-          light.position.set(0, 3.8, 0);
-          group.add(light);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 4.4, 32), shaftMat);
+          shaft.position.y = 2.5;
+          group.add(shaft);
+          const bowl = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.22, 16, 32), shaftMat);
+          bowl.rotation.x = Math.PI / 2;
+          bowl.position.y = 4.3;
+          group.add(bowl);
         }
 
-        const auraGeo = new THREE.CylinderGeometry(11.0, 11.0, 3.6, 28, 1, true);
-        const auraMat = new THREE.MeshBasicMaterial({
-          color: isAngular ? 0x00f0ff : 0xffd166,
+        // 3. Central Core Rune Stone
+        let coreGeo;
+        if (def.traitType === "sharp") coreGeo = new THREE.OctahedronGeometry(0.72, 0);
+        else if (def.traitType === "swift") coreGeo = new THREE.ConeGeometry(0.6, 1.4, 4);
+        else if (def.traitType === "grand") coreGeo = new THREE.DodecahedronGeometry(0.85, 0);
+        else coreGeo = new THREE.SphereGeometry(0.72, 28, 28);
+
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: def.themeColorHex,
+          emissive: def.themeColorHex,
+          emissiveIntensity: 0.8,
+          roughness: 0.15,
+          metalness: 0.85,
+          flatShading: (def.traitType !== "flow")
+        });
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        core.position.y = 3.65;
+        group.add(core);
+
+        // 4. Subtle Floating Glyph hovering above the shrine
+        const glyphGroup = new THREE.Group();
+        glyphGroup.position.set(0, 5.4, 0);
+
+        let glyphGeometry;
+        if (def.traitType === "sharp") {
+          glyphGeometry = new THREE.OctahedronGeometry(0.48, 0);
+          glyphGeometry.scale(0.6, 1.5, 0.6);
+        } else if (def.traitType === "swift") {
+          glyphGeometry = new THREE.TorusGeometry(0.45, 0.1, 8, 16);
+          glyphGeometry.scale(1.3, 0.4, 1.0);
+        } else if (def.traitType === "grand") {
+          glyphGeometry = new THREE.IcosahedronGeometry(0.55, 0);
+        } else {
+          glyphGeometry = new THREE.TorusGeometry(0.48, 0.12, 12, 32);
+        }
+
+        const glyphMat = new THREE.MeshStandardMaterial({
+          color: def.themeColorHex,
+          emissive: def.themeColorHex,
+          emissiveIntensity: 1.6,
+          roughness: 0.2,
+          metalness: 0.6,
+          wireframe: false
+        });
+        const glyphMesh = new THREE.Mesh(glyphGeometry, glyphMat);
+        glyphGroup.add(glyphMesh);
+
+        // Halo ring around the subtle floating glyph
+        const haloRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.7, 0.82, 24),
+          new THREE.MeshBasicMaterial({ color: def.themeColorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.4 })
+        );
+        haloRing.rotation.x = Math.PI / 2;
+        glyphGroup.add(haloRing);
+        group.add(glyphGroup);
+
+        // 5. Surrounding Ground Rune Ring
+        const ringGeo = new THREE.RingGeometry(2.9, 3.35, def.traitType === "sharp" ? 6 : (def.traitType === "grand" ? 4 : 32));
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: def.themeColorHex,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.35
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.05;
+        group.add(ring);
+
+        // 6. Vertical Beacon (hidden until awakened)
+        const beaconGeo = new THREE.CylinderGeometry(0.2, 0.8, 50, 16, 1, true);
+        const beaconMat = new THREE.MeshBasicMaterial({
+          color: def.themeColorHex,
           transparent: true,
           opacity: 0,
           side: THREE.DoubleSide,
           depthWrite: false
         });
-        auraDome = new THREE.Mesh(auraGeo, auraMat);
+        const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+        beacon.position.y = 25;
+        group.add(beacon);
+
+        // 7. Light & Aura Dome
+        const light = new THREE.PointLight(def.themeColorHex, 0.6, 14);
+        light.position.set(0, 3.8, 0);
+        group.add(light);
+
+        const auraGeo = new THREE.CylinderGeometry(11.0, 11.0, 3.6, 28, 1, true);
+        const auraMat = new THREE.MeshBasicMaterial({
+          color: def.themeColorHex,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const auraDome = new THREE.Mesh(auraGeo, auraMat);
         auraDome.position.y = 1.8;
         group.add(auraDome);
 
@@ -657,17 +791,27 @@
           id: def.id,
           name: def.name,
           traitType: def.traitType,
+          traitLabel: def.traitLabel,
+          glyphIcon: def.glyphIcon,
+          requirementText: def.requirementText,
+          themeColorHex: def.themeColorHex,
+          themeColorStr: def.themeColorStr,
           pos: def.pos.clone(),
           group,
           core,
+          glyphGroup,
+          glyphMesh,
+          haloRing,
           ring,
           beacon,
           light,
           auraDome,
-          radius: 1.8,
+          radius: 2.1,
           auraRadius: 11.2,
           charged: false,
           chargeTimer: 0,
+          mismatchFlashTimer: 0,
+          mismatchLastTraits: "",
           pulseTime: Math.random() * Math.PI * 2
         });
       });
@@ -845,13 +989,13 @@
       fluidRibbonRings.push({ mesh, scale: 1.0, growRate: 1.4, life: duration, maxLife: duration });
     }
 
-    // Spiky particle burst for Jagged Bolt
+    // Spiky particle burst for Jagged Bolt / Sharp Shrines
     function spawnSpikyParticleBurst(origin, count = 20, colorHex = 0x00f0ff) {
       for (let i = 0; i < count; i++) {
         const scale = 0.12 + Math.random() * 0.16;
         const speed = 0.28 + Math.random() * 0.32;
         const geo = new THREE.TetrahedronGeometry(scale, 0);
-        geo.scale(0.5, 0.5, 2.0); // Spiky needle shape
+        geo.scale(0.5, 0.5, 2.0);
         const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.copy(origin).add(new THREE.Vector3(
@@ -873,28 +1017,27 @@
       }
     }
 
-    // AoE Pulse on impact for Flow Orb
-    function triggerFlowOrbAoEPulse(originPos, forwardDir, hasBuff = false) {
+    // AoE Pulse on impact for Flow Orb / Grand Buff
+    function triggerFlowOrbAoEPulse(originPos, forwardDir, hasGrandBuff = false) {
       playConcussivePulseSFX();
       playHarmonicHumSFX(1.1);
 
-      const aoeRadius = hasBuff ? 8.5 : 7.0;
-      const damage = hasBuff ? 50 : 40;
-      const pushForce = hasBuff ? 12.0 : 9.5;
+      const aoeRadius = hasGrandBuff ? 12.0 : 7.2;
+      const damage = hasGrandBuff ? 75 : 42;
+      const pushForce = hasGrandBuff ? 16.0 : 10.0;
 
-      // Soft gold expanding pulse rings
-      spawnShockwaveRing(originPos, aoeRadius, 0xffd166, 0.55);
-      spawnShockwaveRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), aoeRadius * 0.85, 0xffaa00, 0.45);
-      spawnParticleBurst(originPos, 28, "fluid");
-      spawnCastFeedbackLabel("✦ FLOW AOE PULSE", originPos.clone().add(new THREE.Vector3(0, 1.4, 0)), "#ffd166", 1.4);
+      spawnShockwaveRing(originPos, aoeRadius, hasGrandBuff ? 0xffaa00 : 0xffd166, 0.6);
+      spawnShockwaveRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), aoeRadius * 0.85, hasGrandBuff ? 0xff7b00 : 0xffa200, 0.48);
+      spawnParticleBurst(originPos, hasGrandBuff ? 42 : 26, hasGrandBuff ? "grand" : "flow");
+      spawnCastFeedbackLabel(hasGrandBuff ? "✺ COLOSSAL AOE DETONATION!" : "✦ FLOW AOE PULSE", originPos.clone().add(new THREE.Vector3(0, 1.5, 0)), hasGrandBuff ? "#ffaa00" : "#ffd166", 1.5);
 
       for (const enemy of enemies) {
         if (enemy.respawnTimer > 0) continue;
         const dist = enemy.mesh.position.distanceTo(originPos);
         if (dist <= aoeRadius + enemy.radius) {
-          damageEnemy(enemy, damage, 0xffd166);
+          damageEnemy(enemy, damage, hasGrandBuff ? 0xffaa00 : 0xffd166);
           const pushDir = enemy.mesh.position.clone().sub(originPos);
-          pushDir.y = 0.2;
+          pushDir.y = 0.25;
           if (pushDir.lengthSq() < 0.04) pushDir.copy(forwardDir);
           pushDir.normalize();
           enemy.knockbackVel.addScaledVector(pushDir, pushForce);
@@ -904,7 +1047,7 @@
       worldPillars.forEach(p => {
         const d = Math.hypot(p.pos.x - originPos.x, p.pos.z - originPos.z);
         if (d < aoeRadius + 3.0) {
-          p.glowTimer = 2.2;
+          p.glowTimer = 2.4;
         }
       });
     }
@@ -926,23 +1069,36 @@
         let speed = 0.15;
         let decay = 0.038 + Math.random() * 0.02;
 
-        if (type === "angular" || type === "sharp") {
+        if (type === "sharp") {
           color = Math.random() > 0.4 ? 0x00f0ff : 0x80f7ff;
           scale = 0.12 + Math.random() * 0.14;
-          speed = 0.26 + Math.random() * 0.28;
-        } else if (type === "fluid" || type === "gold") {
-          color = Math.random() > 0.35 ? 0xffd166 : 0xffaa00;
+          speed = 0.28 + Math.random() * 0.3;
+        } else if (type === "swift") {
+          color = Math.random() > 0.35 ? 0x70e000 : 0xb7ffd8;
+          scale = 0.13 + Math.random() * 0.13;
+          speed = 0.32 + Math.random() * 0.32;
+        } else if (type === "grand") {
+          color = Math.random() > 0.35 ? 0xffaa00 : 0xffd166;
+          scale = 0.22 + Math.random() * 0.22;
+          speed = 0.2 + Math.random() * 0.24;
+        } else if (type === "flow") {
+          color = Math.random() > 0.35 ? 0x4cc9f0 : 0x90e0ef;
           scale = 0.16 + Math.random() * 0.15;
-          speed = 0.12 + Math.random() * 0.14;
+          speed = 0.13 + Math.random() * 0.15;
         } else if (type === "moss") {
           color = Math.random() > 0.35 ? 0x70e000 : 0x80ffdb;
           scale = 0.14 + Math.random() * 0.14;
           speed = 0.08 + Math.random() * 0.1;
+        } else if (type === "muted") {
+          color = Math.random() > 0.5 ? 0x6c757d : 0xadb5bd;
+          scale = 0.11 + Math.random() * 0.11;
+          speed = 0.09 + Math.random() * 0.12;
+          decay = 0.06;
         }
 
-        const isAngular = type === "angular" || type === "sharp";
+        const isSharpLike = (type === "sharp" || type === "swift");
         const mesh = new THREE.Mesh(
-          isAngular ? new THREE.TetrahedronGeometry(scale) : new THREE.DodecahedronGeometry(scale),
+          isSharpLike ? new THREE.TetrahedronGeometry(scale) : new THREE.DodecahedronGeometry(scale),
           new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
         );
         mesh.position.copy(origin).add(new THREE.Vector3(
@@ -964,11 +1120,14 @@
     }
 
     function spawnLoot(pos, type) {
-      const isSharp = type === "angular" || type === "sharp";
-      const geo = isSharp ? new THREE.OctahedronGeometry(0.38) : new THREE.IcosahedronGeometry(0.35);
-      const color = isSharp ? 0x00f0ff : 0xffd166;
-      const name = isSharp ? "Jagged Crystalline Shard" : "Resonant Flow Prism";
+      let color = 0x4cc9f0;
+      let name = "Runic Shard";
+      if (type === "sharp") { color = 0x00f0ff; name = "Keen Crystal Shard"; }
+      else if (type === "swift") { color = 0x70e000; name = "Gale Zephyr Feather"; }
+      else if (type === "grand") { color = 0xffaa00; name = "Colossal Amber Core"; }
+      else { color = 0x4cc9f0; name = "Resonant Wave Prism"; }
 
+      const geo = (type === "sharp" || type === "swift") ? new THREE.OctahedronGeometry(0.38) : new THREE.IcosahedronGeometry(0.36);
       const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, roughness: 0.25 });
       const mesh = new THREE.Mesh(geo, mat);
       const offset = new THREE.Vector3((Math.random() - 0.5) * 2.5, 0, (Math.random() - 0.5) * 2.5);
@@ -978,14 +1137,14 @@
       loots.push({ mesh, baseY: 0.75, type, name, time: Math.random() * 10 });
     }
 
-    function showBuffNotification(text, color, seconds = 2.8) {
+    function showBuffNotification(text, color, seconds = 3.2) {
       buffIndicator.style.display = "flex";
       buffIndicator.style.borderColor = color;
       buffIndicator.style.color = color;
       buffIndicator.innerHTML = text;
       clearTimeout(showBuffNotification._t);
       showBuffNotification._t = setTimeout(() => {
-        if (temporaryManaAuraTimer <= 0) buffIndicator.style.display = "none";
+        buffIndicator.style.display = "none";
       }, seconds * 1000);
     }
 
@@ -1012,50 +1171,60 @@
       }
     }
 
-    // --- Corner Sharpness Detection (Cycle Directive) ---
-    // 1. Direction changes > 75°
-    // 2. Filter out micro-jitter under 10px
-    // 3. Trait Branching: Sharp (2+ corners) -> Jagged Bolt; Smooth (0-1 corners) -> Flow Orb
-    // 4. Feedback: Flash stroke color before casting (electric cyan for Sharp, soft gold for Smooth)
+    // --- Comprehensive Drawing Trait Analysis ---
+    // Evaluates: Sharp (corners >75°), Swift (draw speed >750 px/s), Grand (path length >380px or span), Flow (smooth arc)
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
           sharpCornersCount: 0,
           isSharp: false,
+          drawSpeed: 0,
+          isSwift: false,
+          totalPathLength: 0,
+          pathLength: 0,
+          strokeDiagonal: 0,
+          isGrand: false,
+          isFlow: true,
+          traitsList: ["flow"],
           behavior: "smooth",
-          glyphBadge: "✦ Smooth (0 corners)",
-          badgeTitle: "✦ Flow Orb · Soft Gold Homing & AoE",
-          subDetail: "0 Sharp Corners (>75°) · Curves Toward Target + AoE Pulse",
-          color: "#ffd166", // Soft Gold for Smooth
-          flashColor: "#ffe066",
-          sharpVertices: [],
-          totalPathLength: 0
+          glyphBadge: "✦ Flow",
+          badgeTitle: "✦ Flow Orb",
+          subDetail: "Smooth Stroke · Flow Orb",
+          color: "#4cc9f0",
+          flashColor: "#90e0ef",
+          sharpVertices: []
         };
       }
 
-      // Filter out micro-jitter under 10px
-      const sampled = [pts[0]];
+      // Path length, bounds, speed
       let totalPathLength = 0;
+      let minX = pts[0].x, maxX = pts[0].x, minY = pts[0].y, maxY = pts[0].y;
+      for (let i = 1; i < pts.length; i++) {
+        totalPathLength += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        minX = Math.min(minX, pts[i].x);
+        maxX = Math.max(maxX, pts[i].x);
+        minY = Math.min(minY, pts[i].y);
+        maxY = Math.max(maxY, pts[i].y);
+      }
+      const durationMs = Math.max(16, pts[pts.length - 1].t - pts[0].t);
+      const drawSpeed = Math.round(totalPathLength / (durationMs / 1000));
+      const strokeDiagonal = Math.round(Math.hypot(maxX - minX, maxY - minY));
+
+      // Filter micro-jitter under 10px for corner detection
+      const sampled = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const prev = sampled[sampled.length - 1];
         const segDist = Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y);
-        totalPathLength += segDist;
-        if (segDist >= 10) {
-          sampled.push(pts[i]);
-        }
+        if (segDist >= 10) sampled.push(pts[i]);
       }
       if (pts.length > 1) {
         const last = pts[pts.length - 1];
         const prev = sampled[sampled.length - 1];
-        if (Math.hypot(last.x - prev.x, last.y - prev.y) >= 5) {
-          sampled.push(last);
-        }
+        if (Math.hypot(last.x - prev.x, last.y - prev.y) >= 5) sampled.push(last);
       }
 
       const sharpVertices = [];
       let sharpCornersCount = 0;
-
-      // Scan vertices where direction changes by more than 75°
       for (let i = 1; i < sampled.length - 1; i++) {
         const ux = sampled[i].x - sampled[i - 1].x;
         const uy = sampled[i].y - sampled[i - 1].y;
@@ -1069,7 +1238,6 @@
           const clamped = Math.max(-1, Math.min(1, dot));
           const turnAngleDeg = (Math.acos(clamped) * 180) / Math.PI;
 
-          // Corner threshold: direction changes by more than 75°
           if (turnAngleDeg > 75) {
             sharpCornersCount++;
             sharpVertices.push({
@@ -1082,37 +1250,63 @@
       }
 
       const isSharp = sharpCornersCount >= 2;
-      // Requirement: Electric Cyan for Sharp, Soft Gold for Smooth
-      const color = isSharp ? "#00f0ff" : "#ffd166";
-      const flashColor = isSharp ? "#80f7ff" : "#fff275";
+      const isSwift = drawSpeed >= 750;
+      const isGrand = totalPathLength >= 380 || strokeDiagonal >= 220;
+      const isFlow = sharpCornersCount <= 1;
 
+      const traitsList = [];
+      if (isSharp) traitsList.push("sharp");
+      if (isSwift) traitsList.push("swift");
+      if (isGrand) traitsList.push("grand");
+      if (isFlow) traitsList.push("flow");
+
+      let color = "#4cc9f0";
+      let flashColor = "#90e0ef";
       if (isSharp) {
-        return {
-          sharpCornersCount,
-          isSharp: true,
-          behavior: "sharp",
-          glyphBadge: `⚡ Sharp (${sharpCornersCount} corners)`,
-          badgeTitle: `⚡ Jagged Bolt · Electric Cyan Ricochet`,
-          subDetail: `${sharpCornersCount} Sharp Corners (>75°) · High Speed + Spiky Trail + Ricochets Once`,
-          color,
-          flashColor,
-          sharpVertices,
-          totalPathLength
-        };
-      } else {
-        return {
-          sharpCornersCount,
-          isSharp: false,
-          behavior: "smooth",
-          glyphBadge: `✦ Smooth (${sharpCornersCount} corners)`,
-          badgeTitle: `✦ Flow Orb · Soft Gold Homing & AoE`,
-          subDetail: `${sharpCornersCount} Sharp Corners (>75°) · Slower + Target Seeking + Impact AoE Pulse`,
-          color,
-          flashColor,
-          sharpVertices,
-          totalPathLength
-        };
+        color = "#00f0ff";
+        flashColor = "#80f7ff";
+      } else if (isGrand) {
+        color = "#ffaa00";
+        flashColor = "#ffd670";
+      } else if (isSwift) {
+        color = "#70e000";
+        flashColor = "#b7ffd8";
       }
+
+      const glyphBadge = isSharp ? `⚡ Sharp (${sharpCornersCount})` : (isGrand ? `✺ Grand (${Math.round(totalPathLength)}px)` : (isSwift ? `༄ Swift (${drawSpeed}px/s)` : `≈ Flow`));
+      const badgeTitle = isSharp ? "⚡ Jagged Bolt" : "✦ Flow Orb";
+      const tagsDisplay = traitsList.map(t => t.toUpperCase()).join(" · ");
+      const subDetail = `[${tagsDisplay}] · Corners: ${sharpCornersCount} · Speed: ${drawSpeed}px/s · Len: ${Math.round(totalPathLength)}px`;
+
+      return {
+        sharpCornersCount,
+        isSharp,
+        drawSpeed,
+        isSwift,
+        totalPathLength,
+        pathLength: Math.round(totalPathLength),
+        strokeDiagonal,
+        isGrand,
+        isFlow,
+        traitsList,
+        behavior: isSharp ? "sharp" : "smooth",
+        glyphBadge,
+        badgeTitle,
+        subDetail,
+        color,
+        flashColor,
+        sharpVertices
+      };
+    }
+
+    // Trait matching helper
+    function checkTraitMatch(traits, targetTraitType) {
+      if (!traits) return false;
+      if (targetTraitType === "sharp") return traits.isSharp || traits.sharpCornersCount >= 2;
+      if (targetTraitType === "swift") return traits.isSwift || traits.drawSpeed >= 750;
+      if (targetTraitType === "grand") return traits.isGrand || traits.pathLength >= 380 || traits.strokeDiagonal >= 220;
+      if (targetTraitType === "flow") return traits.isFlow || traits.sharpCornersCount <= 1;
+      return false;
     }
 
     // Flash state for post-stroke feedback before cast
@@ -1162,7 +1356,6 @@
         currentStroke.push({ x: e.clientX, y: e.clientY, t: performance.now() });
         const traits = parseStrokeTraits(currentStroke);
 
-        // Render sharp sparks at detected corner points (>75°) along the stroke trail
         traits.sharpVertices.forEach(sc => {
           const cornerKey = `${Math.round(sc.x / 18)}_${Math.round(sc.y / 18)}`;
           if (!knownCornerKeys.has(cornerKey)) {
@@ -1187,14 +1380,12 @@
 
     function processDrawnGesture(stroke) {
       if (stroke.length < 3) {
-        updateReticleHud("✦ Smooth (0 corners)", "Draw longer stroke to cast", "#ffd166", 1200);
+        updateReticleHud("✦ Stroke Too Short", "Draw longer stroke to cast", "#ffd166", 1200);
         return;
       }
       const traits = parseStrokeTraits(stroke);
       updateReticleHud(traits.glyphBadge, traits.subDetail, traits.color, 2400);
 
-      // Brief Flash Feedback before cast:
-      // Electric Cyan for Sharp (2+ sharp corners), Soft Gold for Smooth (0-1 sharp corners)
       playFlashSFX(traits.isSharp);
       activeStrokeFlash = {
         points: [...stroke],
@@ -1203,7 +1394,7 @@
         flashColor: traits.flashColor,
         isSharp: traits.isSharp,
         startTime: performance.now(),
-        duration: 160 // Brief 160ms flash before casting
+        duration: 160
       };
 
       // Check nearby forest shrine
@@ -1224,7 +1415,6 @@
         return;
       }
 
-      // Cast spell right as stroke flashes so spell launches seamlessly from the gesture
       setTimeout(() => {
         castSpell(traits);
       }, 120);
@@ -1250,7 +1440,9 @@
     }
 
     function castSpell(traits) {
-      currentMana = Math.max(0, currentMana - 10);
+      const isSwiftBuff = activeBuffs.swift.timeLeft > 0;
+      const manaCost = isSwiftBuff ? 5 : 10;
+      currentMana = Math.max(0, currentMana - manaCost);
       updateHudStats();
 
       const forward = new THREE.Vector3();
@@ -1264,19 +1456,15 @@
       }
     }
 
-    // --- Sharp Strokes (2+ sharp corners): Jagged Bolt ---
-    // Higher projectile speed, spiky particle trail, and ricochets once off obstacles/pillars
+    // --- Jagged Bolt (Sharp strokes) ---
     function castJaggedBolt(castOrigin, forward, traits) {
       playGlassCrackleSFX(1.3);
       playRicochetSFX();
 
-      // Launch flash and spiky particle burst
       spawnSpikyParticleBurst(castOrigin, 20, 0x00f0ff);
       spawnShockwaveRing(castOrigin, 4.0, 0x00f0ff, 0.32);
 
       const group = new THREE.Group();
-
-      // Sharp jagged crystal bolt mesh with spiky facets
       const boltMat = new THREE.MeshStandardMaterial({
         color: 0x00f0ff,
         emissive: 0x00b4d8,
@@ -1291,7 +1479,6 @@
       const coreMesh = new THREE.Mesh(coreGeo, boltMat);
       group.add(coreMesh);
 
-      // Spiky fins projecting out
       for (let s = 0; s < 4; s++) {
         const finGeo = new THREE.TetrahedronGeometry(0.3, 0);
         finGeo.scale(0.3, 1.6, 0.4);
@@ -1305,9 +1492,17 @@
       const light = new THREE.PointLight(0x00f0ff, 2.4, 8);
       group.add(light);
 
-      // Higher projectile speed (5.8)
-      const speed = 5.8;
+      // Check Sharp Buff for boosted speed & bounces
+      const isSharpBuff = activeBuffs.sharp.timeLeft > 0;
+      const speed = isSharpBuff ? 8.2 : 5.8;
+      const bounces = isSharpBuff ? 2 : 1;
       const velocity = forward.clone().multiplyScalar(speed);
+
+      // Check Grand Buff for scaling
+      const isGrandBuff = activeBuffs.grand.timeLeft > 0;
+      if (isGrandBuff) {
+        group.scale.setScalar(1.4);
+      }
 
       group.position.copy(castOrigin);
       group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
@@ -1317,9 +1512,9 @@
         mesh: group,
         vel: velocity,
         speed,
-        hitRadius: 0.35,
+        hitRadius: isGrandBuff ? 0.55 : 0.38,
         spellType: "jagged_bolt",
-        bouncesLeft: 1, // Ricochets once off world obstacles or shrine pillars
+        bouncesLeft: bounces,
         hitEnemyIds: new Set(),
         lastTrailPos: group.position.clone(),
         sparkTimer: 0,
@@ -1329,58 +1524,61 @@
       });
 
       showBuffNotification(
-        `⚡ Sharp Stroke: Jagged Bolt Cast! (${traits.sharpCornersCount} corners &gt;75°) · High Speed + Spiky Trail + 1 Ricochet`,
+        `⚡ Jagged Bolt Cast! (${traits.sharpCornersCount} sharp corners) · Speed: ${speed.toFixed(1)}${isSharpBuff ? " [KEEN FORCE BOOST]" : ""}`,
         "#00f0ff",
-        2.6
+        2.2
       );
     }
 
-    // --- Smooth Strokes (0–1 sharp corners): Flow Orb ---
-    // Slower, gently curves toward nearest valid target/entity, and applies AoE pulse on impact
+    // --- Flow Orb (Smooth/grand/swift strokes) ---
     function castFlowOrb(castOrigin, forward, traits) {
       playHarmonicHumSFX(0.9);
 
       const group = new THREE.Group();
+      const orbColor = traits.isGrand ? 0xffaa00 : (traits.isSwift ? 0x70e000 : 0x4cc9f0);
       const orbMat = new THREE.MeshStandardMaterial({
-        color: 0xffd166,
-        emissive: 0xff9e00,
+        color: orbColor,
+        emissive: orbColor,
         emissiveIntensity: 3.2,
         roughness: 0.15,
         metalness: 0.25
       });
 
-      // Flow Orb smooth sphere core
       const orbGeo = new THREE.SphereGeometry(0.48, 28, 28);
       const orbMesh = new THREE.Mesh(orbGeo, orbMat);
       group.add(orbMesh);
 
-      // Surrounding gentle rings
       const ringA = new THREE.Mesh(
         new THREE.TorusGeometry(0.72, 0.04, 12, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffea00, transparent: true, opacity: 0.75 })
+        new THREE.MeshBasicMaterial({ color: orbColor, transparent: true, opacity: 0.75 })
       );
       ringA.rotation.x = Math.PI / 3;
       group.add(ringA);
 
       const ringB = new THREE.Mesh(
         new THREE.TorusGeometry(0.72, 0.04, 12, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffa200, transparent: true, opacity: 0.6 })
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })
       );
       ringB.rotation.y = Math.PI / 3;
       group.add(ringB);
 
-      const light = new THREE.PointLight(0xffd166, 2.0, 9);
+      const light = new THREE.PointLight(orbColor, 2.0, 9);
       group.add(light);
+
+      const isSharpBuff = activeBuffs.sharp.timeLeft > 0;
+      const speed = isSharpBuff ? 4.2 : 2.8;
+      const velocity = forward.clone().multiplyScalar(speed);
+
+      const isGrandBuff = activeBuffs.grand.timeLeft > 0;
+      if (isGrandBuff || traits.isGrand) {
+        group.scale.setScalar(1.45);
+      }
 
       group.position.copy(castOrigin);
       group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().normalize());
       scene.add(group);
 
-      // Slower projectile speed (2.7)
-      const speed = 2.7;
-      const velocity = forward.clone().multiplyScalar(speed);
-
-      spawnParticleBurst(castOrigin, 14, "gold");
+      spawnParticleBurst(castOrigin, 14, traits.isGrand ? "grand" : (traits.isSwift ? "swift" : "flow"));
 
       spells.push({
         mesh: group,
@@ -1388,10 +1586,10 @@
         ringB,
         vel: velocity,
         speed,
-        hitRadius: 0.65,
+        hitRadius: (isGrandBuff || traits.isGrand) ? 0.95 : 0.65,
         spellType: "flow_orb",
         bouncesLeft: 0,
-        homingStrength: 3.4, // Gently curves toward target
+        homingStrength: 3.5,
         hitEnemyIds: new Set(),
         trailTimer: 0,
         life: 130,
@@ -1400,41 +1598,76 @@
       });
 
       showBuffNotification(
-        `✦ Smooth Stroke: Flow Orb Cast! (${traits.sharpCornersCount} corners) · Slower + Target Seeking + Impact AoE Pulse`,
-        "#ffd166",
-        2.6
+        `✦ Flow Orb Cast! [Traits: ${traits.traitsList.join(", ")}] · Seeking + AoE Pulse`,
+        traits.color,
+        2.2
       );
     }
 
-    // Trait Shrine charging
-    function chargeTraitShrine(shrine, isSharpMatch) {
+    // --- Trait-Reactive Shrine Awaken & Reject Logic ---
+    function awakenTraitShrine(shrine, spellTraits) {
       shrine.charged = true;
       shrine.chargeTimer = 25.0;
+      shrine.mismatchFlashTimer = 0;
 
-      playChimeSFX(isSharpMatch);
-      spawnParticleBurst(shrine.pos.clone().add(new THREE.Vector3(0, 3.6, 0)), 42, isSharpMatch ? "angular" : "fluid");
+      playShrineAwakenSFX(shrine.traitType);
+      spawnParticleBurst(shrine.pos.clone().add(new THREE.Vector3(0, 3.8, 0)), 48, shrine.traitType);
+      spawnShockwaveRing(shrine.pos, 11.0, shrine.themeColorHex, 0.75);
+      spawnShockwaveRing(shrine.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 7.5, 0xffffff, 0.45);
 
-      shrine.core.material.emissiveIntensity = 4.2;
+      // Illuminated rune state
+      shrine.core.material.emissiveIntensity = 4.8;
       shrine.ring.material.opacity = 0.95;
-      shrine.beacon.material.opacity = 0.65;
-      shrine.light.intensity = 3.8;
-      shrine.auraDome.material.opacity = 0.32;
+      shrine.beacon.material.opacity = 0.8;
+      shrine.light.intensity = 4.2;
+      shrine.auraDome.material.opacity = 0.35;
+      shrine.glyphMesh.material.emissiveIntensity = 3.8;
 
-      const shrineColor = isSharpMatch ? "#00f0ff" : "#ffd166";
-      spawnShockwaveRing(shrine.pos, 11.0, isSharpMatch ? 0x00f0ff : 0xffd166, 0.7);
-      const title = isSharpMatch ? "⚡ SHARP OBELISK CHARGED!" : "✦ RESONANT FLOW MONOLITH CHARGED!";
-      spawnCastFeedbackLabel(title, shrine.pos.clone().add(new THREE.Vector3(0, 5.2, 0)), shrineColor, 2.6);
+      // Activate corresponding player buff
+      const buff = activeBuffs[shrine.traitType];
+      buff.timeLeft = 25.0;
 
-      temporaryManaAuraTimer = Math.max(temporaryManaAuraTimer, 20.0);
-      showBuffNotification(`✨ ${shrine.name} Charged! Temporary Mana-Regen Aura Active (+25/s)`, shrineColor, 4.0);
+      spawnCastFeedbackLabel(`✨ ${shrine.name.toUpperCase()} AWAKENED!`, shrine.pos.clone().add(new THREE.Vector3(0, 5.8, 0)), shrine.themeColorStr, 3.2);
+      spawnCastFeedbackLabel(`BUFF: ${buff.name} (25s)`, shrine.pos.clone().add(new THREE.Vector3(0, 4.8, 0)), "#ffffff", 2.8);
 
+      showBuffNotification(
+        `✨ ${shrine.name} Awakened! Buff Granted: ${buff.name} (${buff.detail})`,
+        shrine.themeColorStr,
+        4.5
+      );
+      spawnLoot(shrine.pos, shrine.traitType);
       updateHudStats();
     }
 
+    function rejectTraitShrine(shrine, spellTraits) {
+      // Emit a brief, muted ripple
+      playMutedRippleSFX();
+      spawnShockwaveRing(shrine.pos, 5.5, 0x6c757d, 0.45);
+      spawnParticleBurst(shrine.pos.clone().add(new THREE.Vector3(0, 3.0, 0)), 14, "muted");
+
+      // Flash the shrine's preferred trait glyph
+      shrine.mismatchFlashTimer = 2.8;
+      const detectedSummary = spellTraits ? (spellTraits.traitsList.map(t => t.toUpperCase()).join(", ") || "None") : "Standard";
+      shrine.mismatchLastTraits = detectedSummary;
+
+      spawnCastFeedbackLabel(
+        `❌ MISMATCH! Attuned to ${shrine.glyphIcon} ${shrine.traitLabel}`,
+        shrine.pos.clone().add(new THREE.Vector3(0, 5.6, 0)),
+        "#ff4d6d",
+        2.5
+      );
+
+      showBuffNotification(
+        `⚠ Trait Mismatch at ${shrine.name}! Preferred: ${shrine.glyphIcon} ${shrine.traitLabel} (${shrine.requirementText}) • Cast traits: [${detectedSummary}]`,
+        "#ff4d6d",
+        3.5
+      );
+    }
+
     function updateHudStats() {
-      const chargedCount = traitShrines.filter(s => s.charged).length;
+      const awakenedCount = traitShrines.filter(s => s.charged).length;
       const bloomedForest = forestShrines.filter(s => s.state === "bloomed").length;
-      traitShrineHud.textContent = `Trait Shrines: ${chargedCount}/4 Charged`;
+      traitShrineHud.textContent = `Trait Shrines: ${awakenedCount}/4 Awakened`;
       forestShrineHud.textContent = `Forest Shrines: ${bloomedForest}/3`;
       manaPoolHud.textContent = `Mana: ${Math.floor(currentMana)}/${maxMana}`;
       lootHud.textContent = `Loot: ${lootCount}`;
@@ -1454,7 +1687,7 @@
 
       if (enemy.hp <= 0) {
         spawnParticleBurst(enemy.mesh.position, 20, "sharp");
-        spawnLoot(enemy.mesh.position, Math.random() > 0.5 ? "sharp" : "gold");
+        spawnLoot(enemy.mesh.position, Math.random() > 0.5 ? "sharp" : "flow");
         enemy.mesh.visible = false;
         enemy.respawnTimer = 6.0;
       }
@@ -1494,7 +1727,7 @@
         dctx.restore();
       }
 
-      // Render active stroke flash before casting (Electric Cyan for Sharp, Soft Gold for Smooth)
+      // Render active stroke flash before casting
       if (activeStrokeFlash) {
         const elapsed = performance.now() - activeStrokeFlash.startTime;
         const progress = elapsed / activeStrokeFlash.duration;
@@ -1518,14 +1751,13 @@
           });
           dctx.stroke();
 
-          // Flash highlight label
           const lastPt = activeStrokeFlash.points[activeStrokeFlash.points.length - 1];
           dctx.font = "bold 13px 'Segoe UI', sans-serif";
           dctx.fillStyle = activeStrokeFlash.color;
           dctx.shadowBlur = 14;
           dctx.shadowColor = activeStrokeFlash.color;
           dctx.fillText(
-            activeStrokeFlash.isSharp ? "⚡ ELECTRIC CYAN FLASH · JAGGED BOLT" : "✦ SOFT GOLD FLASH · FLOW ORB",
+            `✦ CASTING: ${activeStrokeFlash.traits.glyphBadge}`,
             lastPt.x + 16,
             lastPt.y - 12
           );
@@ -1550,7 +1782,6 @@
         });
         dctx.stroke();
 
-        // Audio-Visual Feedback: Sharp spark crosshairs at detected corner points (>75°)
         const animPulse = Math.sin(performance.now() * 0.015) * 2;
         traits.sharpVertices.forEach(sc => {
           dctx.save();
@@ -1589,10 +1820,11 @@
         dctx.fillStyle = traits.color;
         dctx.shadowBlur = 10;
         dctx.shadowColor = traits.color;
-        dctx.fillText(traits.badgeTitle, lastPt.x + 16, lastPt.y - 12);
+        dctx.fillText(`${traits.glyphBadge} · ${traits.subDetail}`, lastPt.x + 16, lastPt.y - 12);
         dctx.restore();
       }
 
+      // Render floating world labels
       for (const fl of floatingLabels) {
         const screenPos = fl.pos.clone().project(camera);
         if (screenPos.z < 1) {
@@ -1608,9 +1840,9 @@
           dctx.shadowColor = fl.color;
 
           const width = dctx.measureText(fl.text).width;
-          dctx.fillStyle = "rgba(10, 16, 32, 0.88)";
+          dctx.fillStyle = "rgba(10, 16, 32, 0.9)";
           dctx.strokeStyle = fl.color;
-          dctx.lineWidth = 1.5;
+          dctx.lineWidth = 1.6;
           dctx.beginPath();
           dctx.roundRect(sx - (width / 2) - 10, sy - 18, width + 20, 24, 7);
           dctx.fill();
@@ -1622,49 +1854,80 @@
         }
       }
 
+      // Render 2D UI Badges above Trait Shrines
       traitShrines.forEach(sh => {
-        const worldPos = sh.pos.clone().add(new THREE.Vector3(0, 4.8, 0));
+        const worldPos = sh.pos.clone().add(new THREE.Vector3(0, 6.2, 0));
         const screenPos = worldPos.clone().project(camera);
         if (screenPos.z < 1) {
           const sx = (screenPos.x * 0.5 + 0.5) * drawCanvas.width;
           const sy = (-(screenPos.y * 0.5) + 0.5) * drawCanvas.height;
           const dist = camera.position.distanceTo(sh.pos);
 
-          if (dist < 46) {
+          if (dist < 52) {
             dctx.save();
             dctx.textAlign = "center";
 
-            const isSharpShrine = sh.traitType === "angular";
-            const color = isSharpShrine ? "#00f0ff" : "#ffd166";
+            // If shrine is flashing mismatch ripple:
+            if (sh.mismatchFlashTimer > 0) {
+              const flashAlpha = 0.7 + Math.sin(performance.now() * 0.02) * 0.3;
+              dctx.globalAlpha = flashAlpha;
+              dctx.font = "bold 13px 'Segoe UI', sans-serif";
+              const alertTitle = `⚠ REQUIRES: ${sh.glyphIcon} ${sh.traitLabel} (${sh.requirementText})`;
+              const width = dctx.measureText(alertTitle).width;
+
+              dctx.fillStyle = "rgba(40, 10, 18, 0.95)";
+              dctx.strokeStyle = "#ff4d6d";
+              dctx.lineWidth = 2.0;
+              dctx.shadowBlur = 16;
+              dctx.shadowColor = "#ff4d6d";
+              dctx.beginPath();
+              dctx.roundRect(sx - (width / 2) - 12, sy - 24, width + 24, 44, 8);
+              dctx.fill();
+              dctx.stroke();
+
+              dctx.fillStyle = "#ff4d6d";
+              dctx.fillText(alertTitle, sx, sy - 4);
+              dctx.font = "11px 'Segoe UI', sans-serif";
+              dctx.fillStyle = "#ffffff";
+              dctx.fillText(`Your cast traits: [${sh.mismatchLastTraits}]`, sx, sy + 14);
+              dctx.restore();
+              return;
+            }
+
+            // Normal or Awakened badge:
             const badgeBg = sh.charged
-              ? (isSharpShrine ? "rgba(0, 240, 255, 0.88)" : "rgba(255, 209, 102, 0.88)")
-              : "rgba(20, 30, 45, 0.85)";
+              ? "rgba(10, 36, 40, 0.92)"
+              : "rgba(14, 22, 38, 0.88)";
+            const badgeColor = sh.charged ? "#80ffdb" : sh.themeColorStr;
 
             const title = sh.charged
-              ? `★ ${sh.name} [CHARGED • MANA AURA]`
-              : (isSharpShrine ? `⚡ ${sh.name} [SHARP OBELISK]` : `✦ ${sh.name} [FLOW MONOLITH]`);
+              ? `★ ${sh.name} [AWAKENED • ${sh.chargeTimer.toFixed(0)}s]`
+              : `${sh.glyphIcon} ${sh.name} [${sh.traitLabel}]`;
 
             dctx.font = "bold 12px 'Segoe UI', sans-serif";
             const textWidth = dctx.measureText(title).width;
             dctx.fillStyle = badgeBg;
-            dctx.strokeStyle = color;
-            dctx.lineWidth = 1.5;
+            dctx.strokeStyle = badgeColor;
+            dctx.lineWidth = sh.charged ? 2.0 : 1.4;
+            dctx.shadowBlur = sh.charged ? 16 : 8;
+            dctx.shadowColor = badgeColor;
+
             dctx.beginPath();
             dctx.roundRect(sx - (textWidth / 2) - 10, sy - 18, textWidth + 20, 24, 6);
             dctx.fill();
             dctx.stroke();
 
-            dctx.fillStyle = sh.charged ? "#0c1021" : "#ffffff";
+            dctx.fillStyle = "#ffffff";
             dctx.fillText(title, sx, sy - 2);
 
             dctx.font = "11px 'Segoe UI', sans-serif";
             if (!sh.charged) {
-              dctx.fillStyle = color;
-              const hint = isSharpShrine ? "Strike with Jagged Bolt (2+ Corners >75°)" : "Strike with Flow Orb (0–1 Corners)";
-              dctx.fillText(`${hint} • ${dist.toFixed(0)}m`, sx, sy + 18);
+              dctx.fillStyle = badgeColor;
+              dctx.fillText(`Attuned: ${sh.requirementText} • ${dist.toFixed(0)}m`, sx, sy + 18);
             } else {
               dctx.fillStyle = "#80ffdb";
-              dctx.fillText(`Mana-Regen Aura Active (${sh.chargeTimer.toFixed(0)}s)`, sx, sy + 18);
+              const buff = activeBuffs[sh.traitType];
+              dctx.fillText(`Buff Active: ${buff.name} (${buff.detail})`, sx, sy + 18);
             }
 
             dctx.restore();
@@ -1682,30 +1945,41 @@
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
-      let inAura = false;
-      for (const sh of traitShrines) {
-        if (sh.charged) {
-          const d = camera.position.distanceTo(sh.pos);
-          if (d <= sh.auraRadius) {
-            inAura = true;
-            break;
-          }
+      // Update Player Buffs & HUD Buff Bar
+      let buffHtml = "";
+      for (const key in activeBuffs) {
+        const b = activeBuffs[key];
+        if (b.timeLeft > 0) {
+          b.timeLeft = Math.max(0, b.timeLeft - dt);
+          const secs = b.timeLeft.toFixed(1);
+          buffHtml += `<div class="buff-pill" style="border-color:${b.color};color:${b.color};box-shadow:0 0 12px ${b.color}55;">
+            <span>${b.name}</span>
+            <span class="buff-timer">${secs}s</span>
+          </div>`;
         }
       }
+      buffBar.innerHTML = buffHtml;
 
-      if (temporaryManaAuraTimer > 0) {
-        temporaryManaAuraTimer -= dt;
+      // Mana calculation
+      const isFlowBuff = activeBuffs.flow.timeLeft > 0;
+      let inAura = false;
+      for (const sh of traitShrines) {
+        if (sh.charged && camera.position.distanceTo(sh.pos) <= sh.auraRadius) {
+          inAura = true;
+          break;
+        }
       }
-
-      const isAuraActive = inAura || temporaryManaAuraTimer > 0;
       const baseManaRegen = 8 + spriteGuides.length * 4;
-      const manaRegenRate = isAuraActive ? baseManaRegen + 25 : baseManaRegen;
+      const flowBonus = isFlowBuff ? 30 : 0;
+      const auraBonus = inAura ? 25 : 0;
+      const manaRegenRate = baseManaRegen + flowBonus + auraBonus;
 
       if (currentMana < maxMana) {
         currentMana = Math.min(maxMana, currentMana + manaRegenRate * dt);
         manaPoolHud.textContent = `Mana: ${Math.floor(currentMana)}/${maxMana}`;
       }
 
+      // Camera look
       if (keys["q"] || keys["arrowleft"]) yaw += 1.8 * dt;
       if (keys["e"] || keys["arrowright"]) yaw -= 1.8 * dt;
 
@@ -1713,7 +1987,9 @@
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
 
-      const moveSpeed = 10.0 * dt;
+      // Movement (Zephyr Haste Buff boosts speed by +40%)
+      const isSwiftBuff = activeBuffs.swift.timeLeft > 0;
+      const moveSpeed = (isSwiftBuff ? 14.5 : 10.0) * dt;
       const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
 
@@ -1728,6 +2004,7 @@
       }
       camera.position.y = 1.8;
 
+      // Floating labels update
       for (let i = floatingLabels.length - 1; i >= 0; i--) {
         const fl = floatingLabels[i];
         fl.life -= dt;
@@ -1735,10 +2012,34 @@
         if (fl.life <= 0) floatingLabels.splice(i, 1);
       }
 
+      // Shrines Animation & Trait Reactive State
       traitShrines.forEach(sh => {
         sh.pulseTime += dt * 2.0;
-        sh.core.rotation.y += sh.traitType === "angular" ? 0.035 : 0.015;
-        sh.core.position.y = 3.6 + Math.sin(sh.pulseTime) * 0.18;
+        sh.core.rotation.y += 0.02;
+        sh.core.position.y = 3.65 + Math.sin(sh.pulseTime) * 0.16;
+
+        // Subtle Floating Glyph Animation
+        if (sh.glyphGroup) {
+          sh.glyphGroup.position.y = 5.4 + Math.sin(sh.pulseTime * 1.5) * 0.22;
+          sh.glyphMesh.rotation.y += dt * 1.2;
+          sh.glyphMesh.rotation.x = Math.sin(sh.pulseTime * 0.8) * 0.15;
+          sh.haloRing.rotation.z += dt * 0.8;
+        }
+
+        // Mismatch flash countdown & visual pulse
+        if (sh.mismatchFlashTimer > 0) {
+          sh.mismatchFlashTimer -= dt;
+          const flash = Math.sin(now * 0.03) > 0;
+          sh.glyphMesh.scale.setScalar(1.0 + Math.abs(Math.sin(now * 0.02)) * 0.45);
+          sh.glyphMesh.material.color.setHex(flash ? 0xff3355 : sh.themeColorHex);
+          sh.glyphMesh.material.emissive.setHex(flash ? 0xff0033 : sh.themeColorHex);
+          sh.haloRing.material.color.setHex(flash ? 0xff3355 : sh.themeColorHex);
+        } else {
+          sh.glyphMesh.scale.setScalar(1.0);
+          sh.glyphMesh.material.color.setHex(sh.themeColorHex);
+          sh.glyphMesh.material.emissive.setHex(sh.themeColorHex);
+          sh.haloRing.material.color.setHex(sh.themeColorHex);
+        }
 
         if (sh.charged) {
           sh.chargeTimer -= dt;
@@ -1747,23 +2048,45 @@
           sh.auraDome.material.opacity = 0.22 + Math.sin(sh.pulseTime * 2.5) * 0.08;
 
           if (Math.random() < 0.25) {
-            const rx = (Math.random() - 0.5) * sh.auraRadius * 1.5;
-            const rz = (Math.random() - 0.5) * sh.auraRadius * 1.5;
-            spawnParticleBurst(sh.pos.clone().add(new THREE.Vector3(rx, 0.4, rz)), 1, sh.traitType === "angular" ? "sharp" : "gold");
+            const rx = (Math.random() - 0.5) * sh.auraRadius * 1.4;
+            const rz = (Math.random() - 0.5) * sh.auraRadius * 1.4;
+            spawnParticleBurst(sh.pos.clone().add(new THREE.Vector3(rx, 0.4, rz)), 1, sh.traitType);
           }
 
           if (sh.chargeTimer <= 0) {
             sh.charged = false;
-            sh.core.material.emissiveIntensity = 0.7;
+            sh.core.material.emissiveIntensity = 0.8;
             sh.ring.material.opacity = 0.35;
             sh.beacon.material.opacity = 0;
-            sh.light.intensity = 0.45;
+            sh.light.intensity = 0.6;
             sh.auraDome.material.opacity = 0;
             updateHudStats();
           }
         }
       });
 
+      // Forest shrines update
+      forestShrines.forEach(fsh => {
+        fsh.pulseTime += dt * 1.8;
+        fsh.core.rotation.y += 0.015;
+        if (fsh.state === "bloomed" && fsh.mossScale < 1.0) {
+          fsh.mossScale = Math.min(1.0, fsh.mossScale + dt * 1.8);
+          fsh.mossGroup.scale.setScalar(fsh.mossScale);
+        }
+      });
+
+      // Sprite guides orbiting
+      spriteGuides.forEach(sg => {
+        sg.phase += dt * 2.2;
+        sg.orbitAngle += dt * 0.9;
+        const orbitRadius = 2.4;
+        const targetX = camera.position.x + Math.cos(sg.orbitAngle) * orbitRadius;
+        const targetZ = camera.position.z + Math.sin(sg.orbitAngle) * orbitRadius;
+        const targetY = camera.position.y + 0.6 + Math.sin(sg.phase) * 0.35;
+        sg.group.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), dt * 4.0);
+      });
+
+      // World pillars glow decay
       worldPillars.forEach(p => {
         if (p.glowTimer > 0) {
           p.glowTimer = Math.max(0, p.glowTimer - dt);
@@ -1777,6 +2100,7 @@
         }
       });
 
+      // Shockwaves update
       for (let w = shockwaves.length - 1; w >= 0; w--) {
         const sw = shockwaves[w];
         sw.life -= dt;
@@ -1791,6 +2115,7 @@
         }
       }
 
+      // Crackling arcs & fluid ribbon trails
       for (let ct = cracklingTrails.length - 1; ct >= 0; ct--) {
         const trail = cracklingTrails[ct];
         trail.life -= dt;
@@ -1817,6 +2142,7 @@
         }
       }
 
+      // Enemies update
       enemies.forEach(enemy => {
         if (enemy.respawnTimer > 0) {
           enemy.respawnTimer -= dt;
@@ -1843,7 +2169,7 @@
         enemy.mesh.rotation.y += 0.02;
       });
 
-      // --- Spells Simulation: Jagged Bolt (Sharp) vs Flow Orb (Smooth) ---
+      // --- Spells Simulation with Trait-Reactive Shrine Interactions ---
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
         const isJagged = sp.spellType === "jagged_bolt";
@@ -1852,7 +2178,6 @@
         sp.life -= dt * 60;
 
         if (isJagged) {
-          // Fast rotation and Spiky Particle Trail along trajectory
           sp.mesh.rotation.z += 0.45;
           sp.sparkTimer += dt;
           if (sp.lastTrailPos.distanceTo(sp.mesh.position) >= 0.5) {
@@ -1864,7 +2189,6 @@
             spawnSpikyParticleBurst(sp.mesh.position, 2, 0x00f0ff);
           }
         } else if (isFlowOrb) {
-          // Flow Orb: Gently curves toward the nearest valid target within range
           let bestEnemy = null;
           let bestDist = 38.0;
           const currentDir = sp.vel.clone().normalize();
@@ -1876,7 +2200,7 @@
             if (dist < bestDist) {
               const toEnemyNorm = toEnemy.clone().normalize();
               const angle = currentDir.angleTo(toEnemyNorm);
-              if (angle < 0.85) { // ~48° forward cone
+              if (angle < 0.85) {
                 bestDist = dist;
                 bestEnemy = enemy;
               }
@@ -1885,13 +2209,11 @@
 
           if (bestEnemy) {
             const targetDir = bestEnemy.mesh.position.clone().sub(sp.mesh.position).normalize();
-            // Gentle steering curve
             sp.vel.lerp(targetDir.multiplyScalar(sp.speed), sp.homingStrength * dt);
             sp.vel.normalize().multiplyScalar(sp.speed);
             sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
           }
 
-          // Swirling rings animation & soft trail
           if (sp.ringA && sp.ringB) {
             sp.ringA.rotation.x += 0.08;
             sp.ringB.rotation.y += 0.09;
@@ -1899,7 +2221,7 @@
           sp.trailTimer += dt;
           if (sp.trailTimer >= 0.04) {
             sp.trailTimer = 0;
-            spawnFluidRibbonRing(sp.mesh.position, sp.vel.clone().normalize(), 0.5, 0xffd166, 0.45);
+            spawnFluidRibbonRing(sp.mesh.position, sp.vel.clone().normalize(), 0.5, sp.traits.isGrand ? 0xffaa00 : 0x4cc9f0, 0.45);
           }
         }
 
@@ -1917,41 +2239,26 @@
               spawnSpikyParticleBurst(enemy.mesh.position, 24, 0x00f0ff);
               impactOccurred = true;
             } else if (isFlowOrb) {
-              impactOccurred = true; // Will trigger AoE pulse below
+              impactOccurred = true;
             }
             break;
           }
         }
 
-        // 2. Trait Shrines Interaction
+        // 2. Trait-Reactive World Shrines Interaction:
+        // Inspects incoming spell's recorded drawing traits against the shrine's attunement
         if (!impactOccurred) {
           for (const tsh of traitShrines) {
             const horizDist = Math.hypot(sp.mesh.position.x - tsh.pos.x, sp.mesh.position.z - tsh.pos.z);
-            if (horizDist < tsh.radius + sp.hitRadius && sp.mesh.position.y > 0 && sp.mesh.position.y < 5.8) {
-              const isMatch = (isJagged && tsh.traitType === "angular") || (isFlowOrb && tsh.traitType === "fluid");
+            if (horizDist < tsh.radius + sp.hitRadius && sp.mesh.position.y > 0.1 && sp.mesh.position.y < 6.2) {
+              const isMatch = checkTraitMatch(sp.traits, tsh.traitType);
 
               if (isMatch) {
-                chargeTraitShrine(tsh, tsh.traitType === "angular");
+                awakenTraitShrine(tsh, sp.traits);
                 impactOccurred = true;
               } else {
-                // Jagged Bolt ricochets once off shrine pillars or obstacles
-                if (isJagged && sp.bouncesLeft > 0) {
-                  const norm = new THREE.Vector3(sp.mesh.position.x - tsh.pos.x, 0, sp.mesh.position.z - tsh.pos.z);
-                  if (norm.lengthSq() < 0.001) norm.set(1, 0, 0);
-                  norm.normalize();
-                  sp.vel.reflect(norm);
-                  sp.mesh.position.set(tsh.pos.x + norm.x * (tsh.radius + sp.hitRadius + 0.2), sp.mesh.position.y, tsh.pos.z + norm.z * (tsh.radius + sp.hitRadius + 0.2));
-                  sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
-                  sp.bouncesLeft--;
-                  playMetallicBounceChimeSFX();
-                  playRicochetSFX();
-                  spawnSpikyParticleBurst(sp.mesh.position, 18, 0x00f0ff);
-                  spawnCastFeedbackLabel("⚡ JAGGED RICOCHET!", sp.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), "#00f0ff", 1.1);
-                } else {
-                  spawnParticleBurst(sp.mesh.position, 12, isJagged ? "sharp" : "gold");
-                  spawnCastFeedbackLabel(tsh.traitType === "angular" ? "⚡ Requires Jagged Bolt (Sharp Stroke)" : "✦ Requires Flow Orb (Smooth Stroke)", sp.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), "#ff4d6d", 1.1);
-                  impactOccurred = true;
-                }
+                rejectTraitShrine(tsh, sp.traits);
+                impactOccurred = true;
               }
               break;
             }
@@ -1970,7 +2277,6 @@
               norm.normalize();
 
               if (isJagged && sp.bouncesLeft > 0) {
-                // Ricochets once off world obstacles
                 sp.vel.reflect(norm);
                 sp.mesh.position.set(p.pos.x + norm.x * (p.radius + sp.hitRadius + 0.2), sp.mesh.position.y, p.pos.z + norm.z * (p.radius + sp.hitRadius + 0.2));
                 sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
@@ -1991,7 +2297,6 @@
         // 4. Ground or boundary hit
         if (!impactOccurred && (sp.mesh.position.y <= 0.25 || Math.abs(sp.mesh.position.x) > 115 || Math.abs(sp.mesh.position.z) > 115)) {
           if (sp.mesh.position.y <= 0.25 && isJagged && sp.bouncesLeft > 0) {
-            // Ricochet bounce off ground
             sp.vel.y = -sp.vel.y * 0.9;
             sp.mesh.position.y = 0.35;
             sp.bouncesLeft--;
@@ -2007,8 +2312,8 @@
         // --- Impact Resolution ---
         if (impactOccurred || sp.life <= 0) {
           if (isFlowOrb) {
-            // Flow Orb applies a brief AoE pulse on impact
-            triggerFlowOrbAoEPulse(sp.mesh.position, sp.vel.clone().normalize(), false);
+            const hasGrandBuff = activeBuffs.grand.timeLeft > 0 || (sp.traits && sp.traits.isGrand);
+            triggerFlowOrbAoEPulse(sp.mesh.position, sp.vel.clone().normalize(), hasGrandBuff);
           } else if (isJagged) {
             spawnSpikyParticleBurst(sp.mesh.position, 18, 0x00f0ff);
           }
