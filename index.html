@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Drawn Rune Realms — Trait-Reactive World Shrines</title>
+  <title>Drawn Rune Realms — Acute Corner Detection & Spell Fragmentation</title>
   <style>
     body { margin: 0; overflow: hidden; background: #0c1021; font-family: 'Segoe UI', system-ui, sans-serif; color: #f4f6ff; user-select: none; }
     #hud {
@@ -57,7 +57,7 @@
       border: 1px solid rgba(76, 201, 240, 0.55);
       box-shadow: 0 0 12px rgba(76, 201, 240, 0.28);
       white-space: nowrap;
-      opacity: 0.55;
+      opacity: 0.65;
       transition: opacity 0.18s ease-out, transform 0.18s ease-out, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       display: flex;
       align-items: center;
@@ -183,7 +183,7 @@
   </div>
   <div id="reticleTraitHud">
     <span class="reticle-glyph">✦ Draw Stroke</span>
-    <span style="opacity:0.8;font-weight:500;font-size:10px;">High Angularity (Vertex angles &lt;105°): Ricochet Shards · Low: Orbital Wisps</span>
+    <span style="opacity:0.8;font-weight:500;font-size:10px;">Acute Corners (&gt;60° Turn): Kinetic Cleave &amp; Piercing Shards · Smooth: Radial Concussion</span>
   </div>
   <div id="crosshair"></div>
   <div id="buffIndicator"></div>
@@ -270,7 +270,7 @@
       osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.7, t + 0.035);
       osc.frequency.exponentialRampToValueAtTime(750, t + 0.09);
 
-      gain.gain.setValueAtTime(0.13, t);
+      gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
 
       osc.connect(gain);
@@ -290,7 +290,7 @@
       osc.frequency.exponentialRampToValueAtTime(4200, t + 0.04);
       osc.frequency.exponentialRampToValueAtTime(1200, t + 0.12);
 
-      gain.gain.setValueAtTime(0.19, t);
+      gain.gain.setValueAtTime(0.2, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
 
       osc.connect(gain);
@@ -329,11 +329,11 @@
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(1150, t);
-      osc.frequency.exponentialRampToValueAtTime(3600, t + 0.04);
+      osc.frequency.setValueAtTime(1250, t);
+      osc.frequency.exponentialRampToValueAtTime(3900, t + 0.04);
       osc.frequency.exponentialRampToValueAtTime(620, t + 0.14);
 
-      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.setValueAtTime(0.2, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
 
       osc.connect(gain);
@@ -376,7 +376,7 @@
       osc.frequency.setValueAtTime(160, t);
       osc.frequency.exponentialRampToValueAtTime(32, t + 0.44);
 
-      gain.gain.setValueAtTime(0.28, t);
+      gain.gain.setValueAtTime(0.3, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
 
       const filter = ctx.createBiquadFilter();
@@ -449,9 +449,9 @@
 
     // Buff State System with Timers
     const activeBuffs = {
-      sharp: { name: "⚡ Keen Force", detail: "+40% Spell Speed & +1 Ricochet", timeLeft: 0, color: "#00f0ff" },
+      sharp: { name: "⚡ Keen Cleave", detail: "+45% Cleave Velocity & Piercing Shards", timeLeft: 0, color: "#00f0ff" },
       swift: { name: "༄ Zephyr Haste", detail: "+40% Move Speed & -50% Mana Cost", timeLeft: 0, color: "#70e000" },
-      grand: { name: "✺ Colossal Reach", detail: "+80% Impact & AoE Pulse Radius", timeLeft: 0, color: "#ffaa00" },
+      grand: { name: "✺ Colossal Reach", detail: "+80% Impact & AoE Concussion Radius", timeLeft: 0, color: "#ffaa00" },
       flow:  { name: "≈ Mana Wellspring", detail: "+30 Mana/s Rapid Regeneration", timeLeft: 0, color: "#4cc9f0" }
     };
 
@@ -569,7 +569,7 @@
         traitType: "sharp",
         traitLabel: "SHARP",
         glyphIcon: "⚡",
-        requirementText: "High Angularity (Vertex Angles <105°)",
+        requirementText: "Acute Corners (>60° Turn Angle)",
         themeColorHex: 0x00f0ff,
         themeColorStr: "#00f0ff",
         pos: new THREE.Vector3(-22, 0, 9)
@@ -602,7 +602,7 @@
         traitType: "flow",
         traitLabel: "FLOW",
         glyphIcon: "≈",
-        requirementText: "Low Angularity (Smooth Curves)",
+        requirementText: "Smooth Curves (0 Acute Corners)",
         themeColorHex: 0x4cc9f0,
         themeColorStr: "#4cc9f0",
         pos: new THREE.Vector3(22, 0, -22)
@@ -619,6 +619,10 @@
     const shrapnels = [];
     const loots = [];
     const floatingLabels = [];
+
+    // 2D Instant Visual Feedback: Canvas Pings & Mana Sparks
+    const canvasPings = [];
+    const hudCanvasSparks = [];
 
     let lootCount = 0;
     let maxMana = 100;
@@ -1022,31 +1026,32 @@
       }
     }
 
-    function spawnFractureShrapnel(pos, normal, count = 8, colorHex = 0x00f0ff) {
+    // Fractures into secondary piercing shards on kinetic cleave impact
+    function spawnFractureShrapnel(pos, normal, count = 9, colorHex = 0x00f0ff) {
       playGlassCrackleSFX(1.4);
-      playCrystallineSparkSFX(1.2);
-      spawnShockwaveRing(pos, 3.2, colorHex, 0.3);
+      playCrystallineSparkSFX(1.25);
+      spawnShockwaveRing(pos, 3.6, colorHex, 0.32);
 
       for (let s = 0; s < count; s++) {
-        const shardGeo = new THREE.ConeGeometry(0.12, 0.5, 4);
+        const shardGeo = new THREE.ConeGeometry(0.14, 0.65, 4);
         shardGeo.rotateX(Math.PI / 2);
         const shardMat = new THREE.MeshStandardMaterial({
           color: colorHex,
           emissive: colorHex,
-          emissiveIntensity: 2.8,
-          roughness: 0.15,
-          metalness: 0.8
+          emissiveIntensity: 3.2,
+          roughness: 0.12,
+          metalness: 0.85
         });
         const mesh = new THREE.Mesh(shardGeo, shardMat);
         mesh.position.copy(pos);
 
         const spreadDir = normal ? normal.clone() : new THREE.Vector3(0, 1, 0);
-        spreadDir.x += (Math.random() - 0.5) * 1.8;
-        spreadDir.y += Math.random() * 0.9 + 0.2;
-        spreadDir.z += (Math.random() - 0.5) * 1.8;
+        spreadDir.x += (Math.random() - 0.5) * 2.2;
+        spreadDir.y += Math.random() * 1.1 + 0.2;
+        spreadDir.z += (Math.random() - 0.5) * 2.2;
         spreadDir.normalize();
 
-        const speed = 0.35 + Math.random() * 0.45;
+        const speed = 0.42 + Math.random() * 0.48;
         const vel = spreadDir.multiplyScalar(speed);
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vel.clone().normalize());
         scene.add(mesh);
@@ -1055,34 +1060,45 @@
           mesh,
           vel,
           hitEnemies: new Set(),
-          life: 0.75 + Math.random() * 0.35,
-          maxLife: 1.1,
-          damage: 28,
+          life: 0.85 + Math.random() * 0.4,
+          maxLife: 1.25,
+          damage: 32,
           colorHex
         });
       }
     }
 
-    function triggerFlowOrbAoEPulse(originPos, forwardDir, hasGrandBuff = false) {
+    // Smooth, looping strokes retain expanding radial concussions
+    function triggerRadialConcussion(originPos, forwardDir, hasGrandBuff = false, traits = null) {
       playConcussivePulseSFX();
       playHarmonicHumSFX(1.1);
 
-      const aoeRadius = hasGrandBuff ? 12.0 : 7.2;
-      const damage = hasGrandBuff ? 75 : 42;
-      const pushForce = hasGrandBuff ? 16.0 : 10.0;
+      const aoeRadius = hasGrandBuff ? 12.8 : 7.8;
+      const damage = hasGrandBuff ? 75 : 44;
+      const pushForce = hasGrandBuff ? 18.0 : 12.0;
+      const shockColor = (traits && traits.isGrand) ? 0xffaa00 : ((traits && traits.isSwift) ? 0x70e000 : 0x4cc9f0);
 
-      spawnShockwaveRing(originPos, aoeRadius, hasGrandBuff ? 0xffaa00 : 0xffd166, 0.6);
-      spawnShockwaveRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), aoeRadius * 0.85, hasGrandBuff ? 0xff7b00 : 0xffa200, 0.48);
-      spawnParticleBurst(originPos, hasGrandBuff ? 42 : 26, hasGrandBuff ? "grand" : "flow");
-      spawnCastFeedbackLabel(hasGrandBuff ? "✺ COLOSSAL AOE DETONATION!" : "✦ SEEKING WISP DETONATION!", originPos.clone().add(new THREE.Vector3(0, 1.5, 0)), hasGrandBuff ? "#ffaa00" : "#ffd166", 1.5);
+      spawnShockwaveRing(originPos, aoeRadius, shockColor, 0.65);
+      spawnShockwaveRing(originPos.clone().add(new THREE.Vector3(0, 0.4, 0)), aoeRadius * 0.75, 0xffffff, 0.45);
+      spawnParticleBurst(originPos, hasGrandBuff ? 44 : 28, "flow");
+      spawnCastFeedbackLabel(
+        hasGrandBuff ? "✺ COLOSSAL RADIAL CONCUSSION!" : "≈ EXPANDING RADIAL CONCUSSION!",
+        originPos.clone().add(new THREE.Vector3(0, 1.5, 0)),
+        (traits && traits.isGrand) ? "#ffaa00" : "#4cc9f0",
+        1.5
+      );
+
+      // Player mana wellspring restoration on smooth flow concussion
+      currentMana = Math.min(maxMana, currentMana + 35);
+      updateHudStats();
 
       for (const enemy of enemies) {
         if (enemy.respawnTimer > 0) continue;
         const dist = enemy.mesh.position.distanceTo(originPos);
         if (dist <= aoeRadius + enemy.radius) {
-          damageEnemy(enemy, damage, hasGrandBuff ? 0xffaa00 : 0xffd166);
+          damageEnemy(enemy, damage, shockColor);
           const pushDir = enemy.mesh.position.clone().sub(originPos);
-          pushDir.y = 0.25;
+          pushDir.y = 0.3;
           if (pushDir.lengthSq() < 0.04) pushDir.copy(forwardDir);
           pushDir.normalize();
           enemy.knockbackVel.addScaledVector(pushDir, pushForce);
@@ -1193,29 +1209,28 @@
       }, seconds * 1000);
     }
 
-    const hudCanvasSparks = [];
+    // Localized Mana Spark feedback on canvas
     function emitCrystallineSparkBurstAt(x, y, count = 16, color = "#00f0ff") {
-      playCrystallineSparkSFX();
+      playCrystallineSparkSFX(1.35);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const spd = 2.0 + Math.random() * 5.2;
+        const spd = 2.2 + Math.random() * 5.4;
         hudCanvasSparks.push({
           x,
           y,
           vx: Math.cos(angle) * spd,
           vy: Math.sin(angle) * spd,
-          size: 2.5 + Math.random() * 4.0,
+          size: 2.8 + Math.random() * 4.2,
           rotation: Math.random() * Math.PI,
-          vrot: (Math.random() - 0.5) * 0.4,
+          vrot: (Math.random() - 0.5) * 0.45,
           alpha: 1.0,
-          decay: 0.032 + Math.random() * 0.03,
-          isDiamond: true,
+          decay: 0.034 + Math.random() * 0.03,
           color
         });
       }
     }
 
-    // --- TASK 1: Corner-Driven Spell Behavior Analyzer ---
+    // --- Vertex Curvature Analysis & Acute Corner Detection ---
     function parseStrokeTraits(pts) {
       if (pts.length < 2) {
         return {
@@ -1230,10 +1245,10 @@
           isGrand: false,
           isFlow: true,
           traitsList: ["flow"],
-          behavior: "smooth",
-          glyphBadge: "[SMOOTH: SEEKING]",
-          badgeTitle: "✦ Orbital/Homing Wisp",
-          subDetail: "Corner Ratio: 0.00 · Smooth Curve Wisp",
+          behavior: "concussion",
+          glyphBadge: "[SMOOTH: RADIAL CONCUSSION]",
+          badgeTitle: "✺ Expanding Radial Concussion",
+          subDetail: "Curvature: Smooth Loops · Expanding Shockwave Concussion",
           color: "#4cc9f0",
           flashColor: "#90e0ef",
           sharpVertices: []
@@ -1253,23 +1268,23 @@
       const drawSpeed = Math.round(totalPathLength / (durationMs / 1000));
       const strokeDiagonal = Math.round(Math.hypot(maxX - minX, maxY - minY));
 
-      // Resample points to find sharp vertices (vertex angles < 105°)
+      // Resample points to evaluate vertex curvature and detect sharp directional shifts
       const sampled = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
         const prev = sampled[sampled.length - 1];
         const segDist = Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y);
-        if (segDist >= 12) sampled.push(pts[i]);
+        if (segDist >= 14) sampled.push(pts[i]);
       }
       if (pts.length > 1) {
         const last = pts[pts.length - 1];
         const prev = sampled[sampled.length - 1];
-        if (Math.hypot(last.x - prev.x, last.y - prev.y) >= 6) sampled.push(last);
+        if (Math.hypot(last.x - prev.x, last.y - prev.y) >= 8) sampled.push(last);
       }
 
       const sharpVertices = [];
       let sharpCornersCount = 0;
       let totalVertexPairs = 0;
-      const angleThresholdDeg = 105.0; // Vertex angles < 105 degrees
+      const turnAngleThresholdDeg = 60.0; // Acute corner turn angle shift > 60°
 
       for (let i = 1; i < sampled.length - 1; i++) {
         const ux = sampled[i].x - sampled[i - 1].x;
@@ -1282,30 +1297,31 @@
         if (magU > 1e-4 && magV > 1e-4) {
           const dot = (ux * vx + uy * vy) / (magU * magV);
           const clamped = Math.max(-1, Math.min(1, dot));
-          const vertexAngleDeg = (Math.acos(clamped) * 180) / Math.PI;
+          // Turn angle = deviation angle from current vector: 0° = straight, 90° = right angle turn, 180° = reversal
+          const turnAngleDeg = (Math.acos(clamped) * 180) / Math.PI;
 
           totalVertexPairs++;
 
-          if (vertexAngleDeg < angleThresholdDeg) {
+          if (turnAngleDeg >= turnAngleThresholdDeg) {
             sharpCornersCount++;
             sharpVertices.push({
               x: sampled[i].x,
               y: sampled[i].y,
-              angle: vertexAngleDeg
+              turnAngle: turnAngleDeg,
+              interiorAngle: Math.round(180 - turnAngleDeg)
             });
           }
         }
       }
 
-      // Trait 1: Calculate cornerRatio (0.0 = smooth curve, 1.0 = jagged/angular)
       let cornerRatio = 0.0;
       if (totalVertexPairs > 0) {
-        const rawRatio = (sharpCornersCount / totalVertexPairs) * 1.5 + (sharpCornersCount >= 2 ? 0.3 : 0);
+        const rawRatio = (sharpCornersCount / totalVertexPairs) * 1.5 + (sharpCornersCount >= 2 ? 0.35 : 0);
         cornerRatio = Math.max(0, Math.min(1, Math.round(rawRatio * 100) / 100));
       }
 
-      // Trait 2: Gameplay effect threshold (>= 0.45 = Ricochet Shards, < 0.45 = Orbital/Homing Wisps)
-      const isSharp = cornerRatio >= 0.45 || sharpCornersCount >= 2;
+      // Strokes containing sharp vertices convert payload behavior into high-velocity kinetic cleave
+      const isSharp = sharpCornersCount > 0;
       const isSwift = drawSpeed >= 750;
       const isGrand = totalPathLength >= 380 || strokeDiagonal >= 220;
       const isFlow = !isSharp;
@@ -1329,19 +1345,18 @@
         flashColor = "#b7ffd8";
       }
 
-      // Trait 3: HUD badge ([JAGGED: RICOCHET] vs [SMOOTH: SEEKING])
       const glyphBadge = isSharp 
-        ? `[JAGGED: RICOCHET] (Ratio: ${cornerRatio.toFixed(2)})` 
+        ? `[ACUTE CLEAVE: ${sharpCornersCount} VERTEX (>60°)]` 
         : (isGrand 
-            ? `✺ Grand (${Math.round(totalPathLength)}px)` 
+            ? `[SMOOTH: RADIAL CONCUSSION] (Colossal)` 
             : (isSwift 
-                ? `༄ Swift (${drawSpeed}px/s)` 
-                : `[SMOOTH: SEEKING] (Ratio: ${cornerRatio.toFixed(2)})`));
+                ? `[SMOOTH: RADIAL CONCUSSION] (Gale)` 
+                : `[SMOOTH: RADIAL CONCUSSION]`));
 
-      const badgeTitle = isSharp ? "⚡ Ricochet Shard Bolt" : "✦ Orbital/Homing Wisp";
+      const badgeTitle = isSharp ? "⚡ High-Velocity Kinetic Cleave" : "✺ Expanding Radial Concussion";
       const subDetail = isSharp
-        ? `Corner Ratio: ${cornerRatio.toFixed(2)} · Sharp Vertices (<105°): ${sharpCornersCount} · Electric Ricochet`
-        : `Corner Ratio: ${cornerRatio.toFixed(2)} · Smooth Ribbons & Homing Mist Regen`;
+        ? `${sharpCornersCount} Acute Corner${sharpCornersCount > 1 ? "s" : ""} (>60° Turn) · Cleaves & Fractures into Piercing Shards`
+        : `Smooth Curvature (0 Acute Turns) · Expanding Shockwave Radial Concussion`;
 
       return {
         sharpCornersCount,
@@ -1355,7 +1370,7 @@
         isGrand,
         isFlow,
         traitsList,
-        behavior: isSharp ? "sharp" : "smooth",
+        behavior: isSharp ? "cleave" : "concussion",
         glyphBadge,
         badgeTitle,
         subDetail,
@@ -1367,10 +1382,10 @@
 
     function checkTraitMatch(traits, targetTraitType) {
       if (!traits) return false;
-      if (targetTraitType === "sharp") return traits.cornerRatio >= 0.45 || traits.isSharp || traits.sharpCornersCount >= 2;
+      if (targetTraitType === "sharp") return traits.sharpCornersCount > 0 || traits.isSharp;
       if (targetTraitType === "swift") return traits.isSwift || traits.drawSpeed >= 750;
       if (targetTraitType === "grand") return traits.isGrand || traits.pathLength >= 380 || traits.strokeDiagonal >= 220;
-      if (targetTraitType === "flow") return traits.cornerRatio < 0.45 || traits.isFlow;
+      if (targetTraitType === "flow") return traits.sharpCornersCount === 0 || traits.isFlow;
       return false;
     }
 
@@ -1420,11 +1435,21 @@
         currentStroke.push({ x: e.clientX, y: e.clientY, t: performance.now() });
         const traits = parseStrokeTraits(currentStroke);
 
+        // Immediate Feedback: Mana spark and canvas ping at each detected acute corner while drawing
         traits.sharpVertices.forEach(sc => {
-          const cornerKey = `${Math.round(sc.x / 18)}_${Math.round(sc.y / 18)}`;
+          const cornerKey = `${Math.round(sc.x / 16)}_${Math.round(sc.y / 16)}`;
           if (!knownCornerKeys.has(cornerKey)) {
             knownCornerKeys.add(cornerKey);
-            emitCrystallineSparkBurstAt(sc.x, sc.y, 16, "#00f0ff");
+            emitCrystallineSparkBurstAt(sc.x, sc.y, 18, "#00f0ff");
+            canvasPings.push({
+              x: sc.x,
+              y: sc.y,
+              radius: 4,
+              maxRadius: 32,
+              alpha: 1.0,
+              color: "#00f0ff",
+              turnAngle: Math.round(sc.turnAngle)
+            });
           }
         });
 
@@ -1512,59 +1537,63 @@
       camera.getWorldDirection(forward);
       const castOrigin = camera.position.clone().addScaledVector(forward, 1.5);
 
-      // TASK 2: Gameplay Effect branching based on Corner Ratio
+      // Sharp vertices (>60° turn) -> High-velocity kinetic cleave with secondary shards
+      // Smooth looping strokes -> Expanding radial concussion
       if (traits.isSharp) {
-        castRicochetShard(castOrigin, forward, traits);
+        castKineticCleave(castOrigin, forward, traits);
       } else {
-        castOrbitalWisp(castOrigin, forward, traits);
+        castRadialConcussion(castOrigin, forward, traits);
       }
     }
 
-    // --- TASK 2A: High Corner Ratio (>= 0.45) -> Ricochet Shards ---
-    function castRicochetShard(castOrigin, forward, traits) {
+    // --- Kinetic Cleave Spell (Sharp Vertices / Zig-Zags / Triangles) ---
+    function castKineticCleave(castOrigin, forward, traits) {
+      playPierceSFX();
       playGlassCrackleSFX(1.3);
-      playRicochetSFX();
 
-      spawnSpikyParticleBurst(castOrigin, 20, 0x00f0ff);
-      spawnShockwaveRing(castOrigin, 4.0, 0x00f0ff, 0.32);
+      spawnSpikyParticleBurst(castOrigin, 22, 0x00f0ff);
+      spawnShockwaveRing(castOrigin, 4.2, 0x00f0ff, 0.3);
 
       const group = new THREE.Group();
-      const boltMat = new THREE.MeshStandardMaterial({
+      const bladeMat = new THREE.MeshStandardMaterial({
         color: 0x00f0ff,
         emissive: 0x00b4d8,
-        emissiveIntensity: 3.5,
+        emissiveIntensity: 4.2,
         roughness: 0.1,
         metalness: 0.9,
         flatShading: true
       });
 
-      const coreGeo = new THREE.ConeGeometry(0.24, 2.8, 5);
-      coreGeo.rotateX(Math.PI / 2);
-      const coreMesh = new THREE.Mesh(coreGeo, boltMat);
-      group.add(coreMesh);
+      // Central razor kinetic cleave wedge
+      const bladeGeo = new THREE.ConeGeometry(0.32, 3.2, 4);
+      bladeGeo.scale(0.28, 1.0, 1.9);
+      bladeGeo.rotateX(Math.PI / 2);
+      const bladeMesh = new THREE.Mesh(bladeGeo, bladeMat);
+      group.add(bladeMesh);
 
-      for (let s = 0; s < 4; s++) {
-        const finGeo = new THREE.TetrahedronGeometry(0.3, 0);
-        finGeo.scale(0.3, 1.6, 0.4);
-        const fin = new THREE.Mesh(finGeo, boltMat);
-        const a = (s / 4) * Math.PI * 2;
-        fin.position.set(Math.cos(a) * 0.35, Math.sin(a) * 0.35, -0.6);
-        fin.rotation.z = a;
+      // Kinetic side flanges
+      for (let s = -1; s <= 1; s += 2) {
+        const finGeo = new THREE.ConeGeometry(0.18, 1.6, 3);
+        finGeo.scale(0.25, 1.0, 1.2);
+        finGeo.rotateX(Math.PI / 2);
+        const fin = new THREE.Mesh(finGeo, bladeMat);
+        fin.position.set(s * 0.42, 0, -0.5);
+        fin.rotation.z = s * 0.35;
         group.add(fin);
       }
 
-      const light = new THREE.PointLight(0x00f0ff, 2.4, 8);
+      const light = new THREE.PointLight(0x00f0ff, 2.6, 9);
       group.add(light);
 
-      // Faster projectiles that bounce off obstacles up to 2 + sharpCorners times
+      // High-velocity kinetic cleave projectile
       const isSharpBuff = activeBuffs.sharp.timeLeft > 0;
-      const speed = (isSharpBuff ? 9.2 : 7.0) + traits.cornerRatio * 2.0;
+      const speed = (isSharpBuff ? 15.5 : 12.0) + Math.min(4.0, traits.sharpCornersCount * 0.8);
       const maxBounces = 2 + traits.sharpCornersCount + (isSharpBuff ? 1 : 0);
       const velocity = forward.clone().multiplyScalar(speed);
 
       const isGrandBuff = activeBuffs.grand.timeLeft > 0;
-      if (isGrandBuff) {
-        group.scale.setScalar(1.4);
+      if (isGrandBuff || traits.isGrand) {
+        group.scale.setScalar(1.45);
       }
 
       group.position.copy(castOrigin);
@@ -1575,28 +1604,28 @@
         mesh: group,
         vel: velocity,
         speed,
-        hitRadius: isGrandBuff ? 0.55 : 0.38,
-        spellType: "ricochet_shard",
+        hitRadius: isGrandBuff ? 0.65 : 0.45,
+        spellType: "kinetic_cleave",
         bouncesLeft: maxBounces,
-        bounceDamageMultiplier: 1.15, // +15% bonus damage per bounce
-        baseDamage: 50,
+        bounceDamageMultiplier: 1.2,
+        baseDamage: 68 + traits.sharpCornersCount * 10,
         hitEnemyIds: new Set(),
         lastTrailPos: group.position.clone(),
         sparkTimer: 0,
-        life: 130,
-        maxLife: 130,
+        life: 140,
+        maxLife: 140,
         traits
       });
 
       showBuffNotification(
-        `⚡ Ricochet Shards Cast! (Ratio: ${traits.cornerRatio.toFixed(2)}) · Bounces: ${maxBounces} · +15% Dmg/Bounce`,
+        `⚡ Kinetic Cleave Cast! (${traits.sharpCornersCount} Acute Turns) · High-Velocity Piercing Cleave & Shards`,
         "#00f0ff",
-        2.5
+        2.6
       );
     }
 
-    // --- TASK 2B: Low Corner Ratio (< 0.45) -> Orbital / Homing Wisps ---
-    function castOrbitalWisp(castOrigin, forward, traits) {
+    // --- Expanding Radial Concussion Spell (Smooth Curves / Looping Strokes) ---
+    function castRadialConcussion(castOrigin, forward, traits) {
       playHarmonicHumSFX(0.9);
 
       const group = new THREE.Group();
@@ -1609,26 +1638,26 @@
         metalness: 0.25
       });
 
-      const orbGeo = new THREE.SphereGeometry(0.48, 28, 28);
+      const orbGeo = new THREE.SphereGeometry(0.5, 28, 28);
       const orbMesh = new THREE.Mesh(orbGeo, orbMat);
       group.add(orbMesh);
 
       const ringA = new THREE.Mesh(
-        new THREE.TorusGeometry(0.72, 0.04, 12, 32),
+        new THREE.TorusGeometry(0.74, 0.045, 12, 32),
         new THREE.MeshBasicMaterial({ color: orbColor, transparent: true, opacity: 0.85 })
       );
       ringA.rotation.x = Math.PI / 3;
       group.add(ringA);
 
-      const light = new THREE.PointLight(orbColor, 2.2, 10);
+      const light = new THREE.PointLight(orbColor, 2.4, 10);
       group.add(light);
 
-      const speed = 3.2;
+      const speed = 4.2;
       const velocity = forward.clone().multiplyScalar(speed);
 
       const isGrandBuff = activeBuffs.grand.timeLeft > 0;
       if (isGrandBuff || traits.isGrand) {
-        group.scale.setScalar(1.45);
+        group.scale.setScalar(1.5);
       }
 
       group.position.copy(castOrigin);
@@ -1643,50 +1672,23 @@
         ringA,
         vel: velocity,
         speed,
-        hitRadius: (isGrandBuff || traits.isGrand) ? 1.05 : 0.75,
-        spellType: "orbital_wisp",
-        homingStrength: 5.2, // Gently steers toward nearby targets
+        hitRadius: (isGrandBuff || traits.isGrand) ? 1.15 : 0.8,
+        spellType: "radial_concussion",
+        homingStrength: 4.8,
         undulateTime: 0,
-        baseScale: (isGrandBuff || traits.isGrand) ? 1.45 : 1.0,
+        baseScale: (isGrandBuff || traits.isGrand) ? 1.5 : 1.0,
         hitEnemyIds: new Set(),
         trailTimer: 0,
-        life: 150,
-        maxLife: 150,
+        life: 155,
+        maxLife: 155,
         traits
       });
 
       showBuffNotification(
-        `✦ Orbital/Homing Wisp! (Ratio: ${traits.cornerRatio.toFixed(2)}) · Seeking Target & Regen Mist on Impact`,
+        `✺ Radial Concussion Wisp! (Smooth Stroke) · Detonates into Expanding Radial Concussion`,
         traits.color,
         2.5
       );
-    }
-
-    // Impact event: Healing / mana-regen mist on impact for Orbital Wisps
-    function triggerWispImpactMist(originPos, traits) {
-      playConcussivePulseSFX();
-      playHarmonicHumSFX(1.0);
-
-      spawnShockwaveRing(originPos, 6.5, 0x4cc9f0, 0.5);
-      spawnParticleBurst(originPos, 30, "flow");
-      spawnCastFeedbackLabel("≈ HEALING & MANA REGEN MIST!", originPos.clone().add(new THREE.Vector3(0, 1.4, 0)), "#4cc9f0", 1.4);
-
-      // Restore Mana on impact
-      currentMana = Math.min(maxMana, currentMana + 35);
-      updateHudStats();
-
-      // AoE damage / stagger
-      for (const enemy of enemies) {
-        if (enemy.respawnTimer > 0) continue;
-        const dist = enemy.mesh.position.distanceTo(originPos);
-        if (dist <= 6.5) {
-          damageEnemy(enemy, 38, 0x4cc9f0);
-          const pushDir = enemy.mesh.position.clone().sub(originPos);
-          pushDir.y = 0.2;
-          pushDir.normalize();
-          enemy.knockbackVel.addScaledVector(pushDir, 8.0);
-        }
-      }
     }
 
     function awakenTraitShrine(shrine, spellTraits) {
@@ -1728,7 +1730,7 @@
 
       shrine.mismatchFlashTimer = 2.8;
       const detectedSummary = spellTraits ? (spellTraits.traitsList.map(t => t.toUpperCase()).join(", ") || "None") : "Standard";
-      shrine.mismatchLastTraits = `${detectedSummary} (Corner Ratio: ${spellTraits?.cornerRatio ?? 0})`;
+      shrine.mismatchLastTraits = `${detectedSummary} (Acute Corners: ${spellTraits?.sharpCornersCount ?? 0})`;
 
       spawnCastFeedbackLabel(
         `❌ MISMATCH! Attuned to ${shrine.glyphIcon} ${shrine.traitLabel}`,
@@ -1773,10 +1775,41 @@
       }
     }
 
-    // --- TASK 3: Visual Feedback (Crisp Electric/Faceted Trails vs Soft Glowing Ribbons & HUD badge) ---
+    // --- Overlay & Immediate Feedback (Pings, Mana Sparks & Dynamic Stroke Analysis) ---
     function drawOverlay() {
       dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
 
+      // Render expanding canvas pings at detected acute corners
+      for (let p = canvasPings.length - 1; p >= 0; p--) {
+        const ping = canvasPings[p];
+        ping.radius += (ping.maxRadius - ping.radius) * 0.16 + 0.7;
+        ping.alpha -= 0.042;
+        if (ping.alpha <= 0) {
+          canvasPings.splice(p, 1);
+          continue;
+        }
+        dctx.save();
+        dctx.globalAlpha = Math.max(0, ping.alpha);
+        dctx.strokeStyle = ping.color;
+        dctx.lineWidth = 2.4 * ping.alpha;
+        dctx.shadowBlur = 16;
+        dctx.shadowColor = ping.color;
+
+        dctx.beginPath();
+        dctx.arc(ping.x, ping.y, ping.radius, 0, Math.PI * 2);
+        dctx.stroke();
+
+        dctx.beginPath();
+        dctx.arc(ping.x, ping.y, ping.radius * 0.55, 0, Math.PI * 2);
+        dctx.stroke();
+
+        dctx.font = "bold 10px 'Segoe UI', sans-serif";
+        dctx.fillStyle = ping.color;
+        dctx.fillText(`⚡ ${ping.turnAngle}°`, ping.x + ping.radius + 4, ping.y - ping.radius);
+        dctx.restore();
+      }
+
+      // Render localized mana sparks
       for (let s = hudCanvasSparks.length - 1; s >= 0; s--) {
         const spark = hudCanvasSparks[s];
         spark.x += spark.vx;
@@ -1889,7 +1922,7 @@
           dctx.fillStyle = "#00f0ff";
           dctx.shadowBlur = 8;
           dctx.shadowColor = "#000000";
-          dctx.fillText(`⚡ ${Math.round(sc.angle)}° Corner`, sc.x + 14, sc.y + 4);
+          dctx.fillText(`⚡ ${Math.round(sc.turnAngle)}° Turn (Acute)`, sc.x + 14, sc.y + 4);
         });
 
         const lastPt = currentStroke[currentStroke.length - 1];
@@ -2202,22 +2235,22 @@
         }
       }
 
+      // Secondary piercing shards simulation
       for (let shIdx = shrapnels.length - 1; shIdx >= 0; shIdx--) {
         const shp = shrapnels[shIdx];
         shp.life -= dt;
-        shp.vel.y -= 9.8 * dt;
+        shp.vel.y -= 7.5 * dt; // gravity
         shp.mesh.position.addScaledVector(shp.vel, dt * 60);
-        shp.mesh.rotation.x += 0.2;
-        shp.mesh.rotation.y += 0.25;
+        shp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), shp.vel.clone().normalize());
 
         for (const enemy of enemies) {
           if (enemy.respawnTimer > 0 || shp.hitEnemies.has(enemy.id)) continue;
-          if (shp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.3) {
+          if (shp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + 0.35) {
             shp.hitEnemies.add(enemy.id);
             damageEnemy(enemy, shp.damage, shp.colorHex);
-            playGlassCrackleSFX(0.7);
-            spawnSpikyParticleBurst(shp.mesh.position, 6, shp.colorHex);
-            shp.life = 0;
+            playPierceSFX();
+            spawnSpikyParticleBurst(shp.mesh.position, 8, shp.colorHex);
+            shp.vel.multiplyScalar(0.72); // Piercing through enemy
             break;
           }
         }
@@ -2259,32 +2292,32 @@
         enemy.mesh.rotation.y += 0.02;
       });
 
-      // --- Spells Simulation: Ricochet Shards vs Orbital/Homing Wisps ---
+      // --- Spells Simulation: Kinetic Cleave vs Radial Concussion ---
       for (let i = spells.length - 1; i >= 0; i--) {
         const sp = spells[i];
-        const isRicochetShard = sp.spellType === "ricochet_shard";
-        const isOrbitalWisp = sp.spellType === "orbital_wisp";
+        const isKineticCleave = sp.spellType === "kinetic_cleave";
+        const isRadialConcussion = sp.spellType === "radial_concussion";
 
         sp.life -= dt * 60;
 
-        if (isRicochetShard) {
-          sp.mesh.rotation.z += 0.45;
+        if (isKineticCleave) {
+          sp.mesh.rotation.z += 0.55;
           sp.sparkTimer += dt;
-          if (sp.lastTrailPos.distanceTo(sp.mesh.position) >= 0.45) {
-            spawnCracklingArc(sp.lastTrailPos, sp.mesh.position, 0x00f0ff, 4, 0.28, 0.22);
+          if (sp.lastTrailPos.distanceTo(sp.mesh.position) >= 0.4) {
+            spawnCracklingArc(sp.lastTrailPos, sp.mesh.position, 0x00f0ff, 4, 0.25, 0.22);
             sp.lastTrailPos.copy(sp.mesh.position);
           }
-          if (sp.sparkTimer >= 0.022) {
+          if (sp.sparkTimer >= 0.02) {
             sp.sparkTimer = 0;
             spawnSpikyParticleBurst(sp.mesh.position, 2, 0x00f0ff);
           }
         } 
-        else if (isOrbitalWisp) {
+        else if (isRadialConcussion) {
           sp.undulateTime += dt;
           const undulateScale = sp.baseScale * (1.0 + Math.sin(sp.undulateTime * 7.5) * 0.15);
           sp.orbMesh.scale.setScalar(undulateScale);
 
-          // Gentle steering toward nearby targets
+          // Gentle homing toward nearby targets
           let bestEnemy = null;
           let bestDist = 42.0;
           const currentDir = sp.vel.clone().normalize();
@@ -2330,13 +2363,14 @@
           if (sp.mesh.position.distanceTo(enemy.mesh.position) < enemy.radius + sp.hitRadius) {
             sp.hitEnemyIds.add(enemy.id);
 
-            if (isRicochetShard) {
+            if (isKineticCleave) {
               const dmg = Math.round(sp.baseDamage * Math.pow(sp.bounceDamageMultiplier, 2 - sp.bouncesLeft));
               damageEnemy(enemy, dmg, 0x00f0ff);
-              playGlassCrackleSFX(1.2);
+              playPierceSFX();
+              playGlassCrackleSFX(1.4);
               spawnSpikyParticleBurst(enemy.mesh.position, 24, 0x00f0ff);
               impactOccurred = true;
-            } else if (isOrbitalWisp) {
+            } else if (isRadialConcussion) {
               impactOccurred = true;
             }
             break;
@@ -2372,7 +2406,7 @@
               norm.normalize();
               surfaceNormal = norm;
 
-              if (isRicochetShard && sp.bouncesLeft > 0) {
+              if (isKineticCleave && sp.bouncesLeft > 0) {
                 sp.vel.reflect(norm);
                 sp.mesh.position.set(p.pos.x + norm.x * (p.radius + sp.hitRadius + 0.2), sp.mesh.position.y, p.pos.z + norm.z * (p.radius + sp.hitRadius + 0.2));
                 sp.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.vel.clone().normalize());
@@ -2380,9 +2414,9 @@
 
                 playMetallicBounceChimeSFX();
                 playRicochetSFX();
-                spawnSpikyParticleBurst(sp.mesh.position, 20, 0x00f0ff);
+                spawnSpikyParticleBurst(sp.mesh.position, 18, 0x00f0ff);
                 spawnFractureShrapnel(sp.mesh.position, norm, 4, 0x00f0ff);
-                spawnCastFeedbackLabel(`⚡ RICOCHET! (+15% Dmg · ${sp.bouncesLeft} left)`, sp.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), "#00f0ff", 0.9);
+                spawnCastFeedbackLabel(`⚡ CLEAVE DEFLECTION! (+20% Dmg · ${sp.bouncesLeft} left)`, sp.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), "#00f0ff", 0.9);
               } else {
                 impactOccurred = true;
               }
@@ -2393,27 +2427,30 @@
 
         if (!impactOccurred && (sp.mesh.position.y <= 0.25 || Math.abs(sp.mesh.position.x) > 115 || Math.abs(sp.mesh.position.z) > 115)) {
           surfaceNormal = new THREE.Vector3(0, 1, 0);
-          if (sp.mesh.position.y <= 0.25 && isRicochetShard && sp.bouncesLeft > 0) {
-            sp.vel.y = -sp.vel.y * 0.9;
+          if (sp.mesh.position.y <= 0.25 && isKineticCleave && sp.bouncesLeft > 0) {
+            sp.vel.y = -sp.vel.y * 0.88;
             sp.mesh.position.y = 0.35;
             sp.bouncesLeft--;
             playMetallicBounceChimeSFX();
             playRicochetSFX();
             spawnSpikyParticleBurst(sp.mesh.position, 16, 0x00f0ff);
             spawnFractureShrapnel(sp.mesh.position, surfaceNormal, 4, 0x00f0ff);
-            spawnCastFeedbackLabel(`⚡ GROUND BOUNCE! (${sp.bouncesLeft} left)`, sp.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), "#00f0ff", 0.8);
+            spawnCastFeedbackLabel(`⚡ GROUND CLEAVE RICOCHET! (${sp.bouncesLeft} left)`, sp.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), "#00f0ff", 0.8);
           } else {
             impactOccurred = true;
           }
         }
 
+        // On Impact: Kinetic Cleave fractures into secondary piercing shards; Smooth strokes retain expanding radial concussion
         if (impactOccurred || sp.life <= 0) {
-          if (isOrbitalWisp) {
+          if (isKineticCleave) {
+            const shardCount = 8 + (sp.traits?.sharpCornersCount || 1) * 3;
+            spawnFractureShrapnel(sp.mesh.position, surfaceNormal || new THREE.Vector3(0, 1, 0), shardCount, 0x00f0ff);
+            spawnSpikyParticleBurst(sp.mesh.position, 22, 0x00f0ff);
+            spawnCastFeedbackLabel(`⚡ KINETIC CLEAVE FRACTURED! (${shardCount} Piercing Shards)`, sp.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0)), "#00f0ff", 1.4);
+          } else if (isRadialConcussion) {
             const hasGrandBuff = activeBuffs.grand.timeLeft > 0 || (sp.traits && sp.traits.isGrand);
-            triggerWispImpactMist(sp.mesh.position, sp.traits);
-          } else if (isRicochetShard) {
-            spawnFractureShrapnel(sp.mesh.position, surfaceNormal || new THREE.Vector3(0, 1, 0), 8, 0x00f0ff);
-            spawnSpikyParticleBurst(sp.mesh.position, 20, 0x00f0ff);
+            triggerRadialConcussion(sp.mesh.position, sp.vel.clone().normalize(), hasGrandBuff, sp.traits);
           }
 
           scene.remove(sp.mesh);
